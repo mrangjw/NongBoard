@@ -13,3 +13,16 @@
 ## 데이터
 - 공공데이터포털 aT 도매시장 실시간 경매정보 (`katRealTime2`)
 - KAMIS Open API (도매·소매·평년 기준선)
+
+## 실행
+```bash
+cp .env.example .env        # 키 입력
+python3 -m nongboard 배추   # 어젯밤 경매 분포 + KAMIS 기준선
+```
+
+## 테스트
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+네트워크 없이 `tests/fixtures/`의 실제 응답(키는 지움)으로 돈다.
