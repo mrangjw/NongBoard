@@ -106,10 +106,6 @@ def _unit_scale(unit: str | None) -> float | None:
     return kamis.unit_kg(unit or "")
 
 
-def _top(entries: list[kamis.Entry]) -> kamis.Entry | None:
-    return next((e for e in entries if e.rank == "상품"), entries[0] if entries else None)
-
-
 def _vs(today: float | None, ref: float | None) -> str:
     return f"평년 대비 {(today / ref - 1) * 100:+.0f}%" if today and ref else "평년 대비 -"
 
@@ -131,8 +127,9 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     out.lines.append(f"  → 단계 {stage} · 가격 {c.price:,.0f}원/{c.unit or '?'}" if c.price is not None
                      else f"  → 단계 {stage} · 가격 없음")
 
-    retail = _top(base.retail) if base else None
-    wholesale = _top(base.wholesale) if base else None
+    hint = night.main_variety.name if night and night.main_variety else None
+    retail = kamis.top(kamis.select(base.retail, hint)) if base else None
+    wholesale = kamis.top(kamis.select(base.wholesale, hint)) if base else None
     kg = _unit_scale(c.unit)
 
     if c.price is not None:
