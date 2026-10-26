@@ -111,6 +111,27 @@ def parse(rows: list[dict], item: str) -> list[Entry]:
     return out
 
 
+def kind_matches(kind: str, hint: str | None) -> bool:
+    """'가을' ↔ '가을(김장)배추', '여름(고랭지)' ↔ '고랭지' 처럼 이름 조각이 겹치면 같은 품종으로 본다."""
+    if not hint:
+        return False
+    parts = [x for x in re.split(r"[()\s]+", kind) if x]
+    return any(x in hint for x in parts) or hint in kind
+
+
+def select(entries: list[Entry], hint: str | None) -> list[Entry]:
+    """같은 날 품종이 여럿이면(가을배추 공시 시작 등) hint 에 맞는 품종만. 없으면 첫 품종."""
+    if not entries:
+        return []
+    kinds = list(dict.fromkeys(e.kind for e in entries))
+    chosen = next((k for k in kinds if kind_matches(k, hint)), kinds[0])
+    return [e for e in entries if e.kind == chosen]
+
+
+def top(entries: list[Entry]) -> Entry | None:
+    return next((e for e in entries if e.rank == "상품"), entries[0] if entries else None)
+
+
 @dataclass
 class Baseline:
     regday: dt.date

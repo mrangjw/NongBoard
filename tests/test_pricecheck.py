@@ -1,0 +1,107 @@
+import datetime as dt
+import json
+from pathlib import Path
+
+import pytest
+
+from nongboard import auction, kamis, pricecheck
+from nongboard.memory import PurchaseMemory
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def entry(kind, rank, unit, today, unit_kg=None):
+    return kamis.Entry("배추", kind, rank, unit, unit_kg, "10/26", {"당일": today, "평년": None})
+
+
+@pytest.fixture
+def base():
+    # 2026-10-26 실측: 가을배추 공시가 시작돼 같은 날 품종이 둘
+    return kamis.Baseline(dt.date(2026, 10, 26), [
+        entry("여름(고랭지)", "상품", "10kg(그물망 3포기)", 20800, 10.0),
+        entry("여름(고랭지)", "중품", "10kg(그물망 3포기)", 17200, 10.0),
+        entry("가을", "상품", "10kg(그물망 3포기)", 9000, 10.0),
+        entry("가을", "중품", "10kg(그물망 3포기)", 6000, 10.0),
+    ], [entry("여름(고랭지)", "상품", "1포기", 4310)])
+
+
+@pytest.fixture(scope="module")
+def night():
+    return auction.summarize(json.loads((FIX / "auction_baechu_110001_2026-10-26.json").read_text()), "배추")
+
+
+def purchase(**kw):
+    base = {"item": "배추", "variety": None, "total_price": 9000, "quantity": 1, "unit": "망",
+            "unit_kg": 10, "heads_per_unit": None, "channel": "거래처"}
+    return pricecheck.Purchase(**(base | kw))
+
+
+class FakeLLM:
+    def __init__(self, out):
+        self.out = out
+
+    def extract(self, system, text, schema):
+        return self.out
+
+
+def test_unit_math():
+    p = purchase(total_price=18000, quantity=2, unit="망", unit_kg=10, heads_per_unit=3)
+    assert p.per_unit == 9000
+    assert p.per_kg == 900
+    assert p.per_head == 3000
+    assert purchase(unit="포기", unit_kg=None, total_price=10000, quantity=2).per_head == 5000
+    assert purchase(unit="kg", unit_kg=None, total_price=1200, quantity=1).per_kg == 1200
+
+
+@pytest.mark.parametrize("kind,hint,ok", [
+    ("가을", "가을(김장)배추", True),
+    ("여름(고랭지)", "고랭지", True),
+    ("여름(고랭지)", "가을(김장)배추", False),
+    ("가을", None, False),
+])
+def test_kind_matches(kind, hint, ok):
+    assert kamis.kind_matches(kind, hint) is ok
+
+
+def test_select_picks_variety_of_hint(base):
+    assert {e.kind for e in kamis.select(base.wholesale, "가을(김장)배추")} == {"가을"}
+    assert {e.kind for e in kamis.select(base.wholesale, None)} == {"여름(고랭지)"}
+
+
+def test_net_bag_compared_with_same_variety_wholesale_range(base, night, tmp_path):
+    r = pricecheck.judge(purchase(), base, night, PurchaseMemory(tmp_path / "m.json"))
+    assert r.verdict == "KAMIS 도매 중품~상품 범위 안"  # 900원/kg, 가을 600~900
+    assert any("가을" in line and "↔" in line for line in r.lines)
+
+
+def test_expensive_bag(base, night):
+    r = pricecheck.judge(purchase(total_price=12000), base, night)
+    assert r.verdict == "KAMIS 도매 상품보다 33% 비쌈"
+
+
+def test_heads_compared_only_with_retail_and_warns_variety(base, night):
+    r = pricecheck.judge(purchase(unit="포기", unit_kg=None, total_price=10000, quantity=2, channel="마트"),
+                         base, night)
+    assert r.verdict == "KAMIS 소매 상품보다 16% 비쌈"
+    assert any("환산해 비교하지 않는다" in line for line in r.lines)
+    assert any("⚠️ 품종" in line for line in r.lines)  # 소매는 아직 고랭지만 공시
+
+
+def test_no_weight_no_verdict(base, night):
+    r = pricecheck.judge(purchase(unit="박스", unit_kg=None), base, night)
+    assert r.verdict == "비교 불가"
+
+
+def test_memory_shows_change_since_last_time(base, night, tmp_path):
+    mem = PurchaseMemory(tmp_path / "m.json")
+    pricecheck.judge(purchase(total_price=8000), base, night, mem, today=dt.date(2026, 10, 20))
+    r = pricecheck.judge(purchase(total_price=9000), base, night, mem, today=dt.date(2026, 10, 26))
+    assert any("지난번(2026-10-20) 800원/kg → 이번 +12%" in line for line in r.lines)
+
+
+def test_extract_uses_schema():
+    out = {"item": "배추", "variety": None, "total_price": 9000, "quantity": 1, "unit": "망",
+           "unit_kg": 10, "heads_per_unit": 3, "channel": "거래처"}
+    p = pricecheck.extract(FakeLLM(out), "거래처에서 배추 10kg 3포기 한 망 9,000원")
+    assert p.per_kg == 900
+    assert pricecheck.SCHEMA["additionalProperties"] is False

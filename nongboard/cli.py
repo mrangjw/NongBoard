@@ -1,5 +1,6 @@
 """python -m nongboard [품목]             — 어젯밤 경매 분포 + 이상 신호 + KAMIS 기준선
 python -m nongboard news "<기사 문장>"  — 기사 속 가격이 어느 단계 값인지 가리고 대조
+python -m nongboard price "<구매 문장>" — 내가 산 값이 같은 날 시세 대비 어디쯤인지
 """
 import datetime as dt
 import sys
@@ -44,7 +45,8 @@ def render_kamis(b: kamis.Baseline) -> list[str]:
 
 
 def render_compare(s: auction.Summary, b: kamis.Baseline) -> list[str]:
-    top = next((e for e in b.wholesale if e.rank == "상품" and e.unit_kg), None)
+    main_name = s.main_variety.name if s.main_variety else None
+    top = kamis.top([e for e in kamis.select(b.wholesale, main_name) if e.unit_kg])
     if not top or not s.weighted_price:
         return []
     ratio = top.per_kg("당일") / s.weighted_price
@@ -54,7 +56,7 @@ def render_compare(s: auction.Summary, b: kamis.Baseline) -> list[str]:
         "  KAMIS 도매가는 경매 다음 단계(중도매인 → 소매상·실수요자) 가격이라 높게 나온다.",
     ]
     main = s.main_variety
-    if main and top.kind.split("(")[0] not in main.name:
+    if main and not kamis.kind_matches(top.kind, main.name):
         L.append(f"  ⚠️ 품종 불일치: KAMIS = {top.kind} / 어젯밤 경매 주력 = {main.name}({main.kg / s.kg * 100:.0f}%)"
                  " — 배수는 참고용")
     if b.regday != dt.date.today():
@@ -92,8 +94,19 @@ def news(text: str) -> None:
     print("판정 기준: 같은 단계 데이터와 ±10% 안이면 「맞음」. 기사 날짜와 데이터 조사일이 다를 수 있다.")
 
 
+def price(text: str) -> None:
+    from . import llm, pricecheck
+    from .memory import PurchaseMemory
+
+    r = pricecheck.run(llm.ClaudeLLM(), text, PurchaseMemory())
+    print(f"[{r.verdict}]")
+    print("\n".join(r.lines))
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "price":
+        return price(" ".join(argv[1:]) if len(argv) > 1 else sys.stdin.read())
     if argv and argv[0] == "news":
         text = " ".join(argv[1:]) if len(argv) > 1 else sys.stdin.read()
         return news(text)
