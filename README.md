@@ -18,6 +18,9 @@
 - 공공데이터포털 aT 도매시장 실시간 경매정보 (`katRealTime2`)
 - KAMIS Open API (도매·소매·평년 기준선)
 
+## 문서
+- 부트캠프 최종과제 기획서: [`docs/bootcamp/기획서.md`](docs/bootcamp/기획서.md) — 그림 원본(Mermaid)은 `docs/bootcamp/diagrams/`, 다시 그리기 `sh docs/bootcamp/diagrams/render.sh`
+
 ## 실행
 ```bash
 cp .env.example .env

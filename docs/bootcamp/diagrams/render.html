@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#d{padding:28px;display:block;width:max-content} svg{max-width:none!important}</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+</head><body><div id="d"></div>
+<script>
+const f = new URLSearchParams(location.search).get("f");
+mermaid.initialize({startOnLoad:false, theme:"base", securityLevel:"loose",
+  htmlLabels:false, flowchart:{curve:"basis", htmlLabels:false, useMaxWidth:false, nodeSpacing:34, rankSpacing:46, padding:14},
+  sequence:{useMaxWidth:false, actorMargin:44, messageFontSize:15, noteFontSize:14, actorFontSize:15, mirrorActors:false},
+  themeVariables:{fontFamily:"Gothic A1, sans-serif", fontSize:"15px", primaryColor:"#ffffff",
+    primaryBorderColor:"#111111", primaryTextColor:"#111111", lineColor:"#111111", secondaryColor:"#ffffff",
+    tertiaryColor:"#f6f6f6", clusterBkg:"#f6f6f6", clusterBorder:"#d6d6d6", edgeLabelBackground:"#ffffff",
+    actorBkg:"#ffffff", actorBorder:"#111111", signalColor:"#111111", noteBkgColor:"#f6f6f6", noteBorderColor:"#d6d6d6",
+    activationBkgColor:"#f6f6f6", labelBoxBkgColor:"#ffffff", labelBoxBorderColor:"#111111"}});
+Promise.all([document.fonts.load("400 15px 'Gothic A1'"), document.fonts.load("700 15px 'Gothic A1'")]).then(() => fetch(f)).then(r => r.text()).then(async t => {
+  const {svg} = await mermaid.render("g", t); document.getElementById("d").innerHTML = svg; document.title = "done";
+});
+</script></body></html>
