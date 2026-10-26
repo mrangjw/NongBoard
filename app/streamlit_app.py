@@ -31,7 +31,8 @@ st.set_page_config(page_title="NongBoard", page_icon=str(ASSETS / "logo.png"), l
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;700;800&family=Azeret+Mono:wght@500;700&family=Montserrat:wght@800&display=swap');
-html, body, [class*="st-"], .stMarkdown, button, input, textarea {{font-family: '{FONT}', sans-serif;}}
+/* 아이콘 글꼴(Material Symbols)까지 덮지 않도록 글자 요소에만 */
+html, body, p, li, h1, h2, h3, label, button, input, textarea, .stMarkdown {{font-family: '{FONT}', sans-serif;}}
 .block-container {{padding-top: 1.6rem; max-width: 1180px;}}
 .mark {{display: flex; align-items: center; gap: .55rem; font-family: 'Montserrat', sans-serif; font-weight: 800;
         font-size: 1.35rem; letter-spacing: -.02em;}}
@@ -183,7 +184,7 @@ def ladder_chart(ladder: dict):
         layers.append(alt.Chart(r).mark_bar(height=14, color=FAINT).encode(x=x, x2="v2:Q", y=alt.value(52)))
         ends = pd.DataFrame([{"v": rng["low"], "t": f'{rng["low"]:,}'}, {"v": rng["high"], "t": f'{rng["high"]:,}'}])
         layers.append(alt.Chart(ends).mark_tick(color=MUTED, thickness=1.5, size=14).encode(x=x, y=alt.value(52)))
-        layers.append(alt.Chart(ends).mark_text(fontSize=11, color=MUTED, dy=20).encode(x=x, y=alt.value(52), text="t:N"))
+        layers.append(alt.Chart(ends).mark_text(fontSize=11, color=MUTED, dy=-17).encode(x=x, y=alt.value(52), text="t:N"))
         layers.append(alt.Chart(r).mark_text(fontSize=11, color=MUTED, dy=36).encode(
             x=alt.X("mid:Q", scale=scale, axis=None), y=alt.value(52), text="label:N"))
     if points:

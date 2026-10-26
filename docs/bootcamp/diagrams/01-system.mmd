@@ -1,0 +1,41 @@
+flowchart TB
+  U(["사용자 — 식당·소규모 구매자 · 소비자"])
+
+  subgraph UI["화면 · Streamlit"]
+    direction LR
+    T1["브리핑"] ~~~ T2["산 값"] ~~~ T3["뉴스"] ~~~ T4["묻기"]
+  end
+
+  subgraph API["서버 · FastAPI"]
+    direction LR
+    A1["GET /brief"] ~~~ A2["POST /price"] ~~~ A3["POST /news"] ~~~ A4["POST /ask"]
+  end
+
+  subgraph AG["에이전트 · LangGraph"]
+    direction LR
+    R["질의 해석"] --> S["담당 에이전트 4"] --> V["검증"]
+  end
+
+  subgraph CORE["기능 모듈 · 숫자는 전부 여기서"]
+    direction LR
+    C1["어젯밤 경매 분포"] ~~~ C2["KAMIS 기준선"] ~~~ C3["이상 신호 · 평소 범위"] ~~~ C4["산 값 판정 · 뉴스 대조"]
+  end
+
+  subgraph DATA["데이터"]
+    direction LR
+    D1[("aT 실시간 경매 · 31일")] ~~~ D2[("KAMIS Open API")] ~~~ D3[("일별 패널 · 2,294일")] ~~~ D4[("지식 FAISS · 22조각")] ~~~ D5[("구매 · 대화 기록")]
+  end
+
+  L{{"LLM — 로컬 Claude Opus 5.5 · 플랫폼 Azure OpenAI"}}
+
+  U --> UI --> API
+  API -->|"/brief · /price · /news"| CORE
+  API -->|"/ask"| AG
+  AG -->|"도구 호출 7종"| CORE
+  CORE --> DATA
+  AG -->|"지식 검색 · 기억"| DATA
+  AG -.->|"의도 분류 · 답 작성"| L
+  CORE -.->|"문장에서 추출만"| L
+
+  classDef red stroke:#d0211c,color:#d0211c,stroke-width:2px
+  class V,L red

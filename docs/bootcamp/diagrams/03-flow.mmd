@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  actor U as 사용자
+  participant UI as Streamlit
+  participant API as FastAPI
+  participant R as 질의 해석
+  participant A as 담당 에이전트
+  participant T as 도구
+  participant K as FAISS 지식
+  participant V as 검증
+
+  U->>UI: "거래처에서 배추 10kg 한 망 9,000원, 비싼가요?"
+  UI->>API: POST /ask {question, session_id}
+  API->>R: 최근 대화 + 질문
+  R-->>API: intent=price · item=배추
+  API->>A: 구매가 판정 에이전트
+  A->>T: judge_purchase(문장 그대로)
+  T->>T: LLM 추출(품목·총액·단위·kg) → 코드로 kg당 계산
+  T->>T: KAMIS 도매 중품~상품 · 어젯밤 경락가와 비교
+  T-->>A: 판정 + 근거 숫자 + 구매 기록 저장
+  opt 용어·이유를 물을 때
+    A->>K: search_knowledge
+    K-->>A: 관련 문서 조각 3개
+  end
+  A-->>V: 답 초안
+  V->>V: 답의 숫자 ↔ 도구 결과 대조 · 전망 문장 검사
+  alt 통과
+    V-->>API: 답
+  else 실패
+    V-->>A: 사유를 붙여 1회 재작성
+  end
+  API-->>UI: answer · trace
+  UI-->>U: 답 + 실행 기록

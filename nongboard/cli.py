@@ -76,7 +76,8 @@ def render_signals(s: auction.Summary) -> list[str]:
     if rep.alerts:
         L += [f"  🔔 {signals.describe(a)}" for a in rep.alerts]
     else:
-        L.append("  알릴 것 없음 — 새로 생긴 이상 신호가 없다")
+        L.append("  알릴 것 없음 — 모든 항목이 같은 시기 평소 범위(하위 5%~상위 5%) 안이다" if not rep.ongoing
+                 else "  새로 생긴 이상 신호 없음 — 아래 「계속」 항목은 최근 3영업일 안에 이미 알린 상태다")
     L += [f"  · 계속: {signals.describe(o)}" for o in rep.ongoing]
     shown = {id(x) for x in rep.alerts + rep.ongoing}
     L += [f"  · {x.label}: {x.detail}" for x in rep.states if id(x) not in shown]

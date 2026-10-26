@@ -1,0 +1,18 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>])
+	route(route)
+	specialist(specialist)
+	verify(verify)
+	answer(answer)
+	__end__([<p>__end__</p>])
+	__start__ --> route;
+	route --> specialist;
+	specialist --> verify;
+	verify -.-> answer;
+	verify -.-> specialist;
+	answer --> __end__;

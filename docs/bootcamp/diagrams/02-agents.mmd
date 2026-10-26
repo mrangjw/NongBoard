@@ -1,0 +1,46 @@
+flowchart TB
+  START(["질문"]) --> R
+
+  R["`**질의 해석**
+  Structured Output · JSON Schema
+  intent · item`"]
+
+  R -->|brief| B
+  R -->|news| N
+  R -->|price| P
+  R -->|knowledge| K
+
+  subgraph SP["담당 에이전트 · ReAct (create_agent)"]
+    B["`**브리핑 에이전트**
+    auction_last_night
+    anomaly_signals
+    kamis_baseline
+    search_knowledge`"]
+    N["`**뉴스 확인 에이전트**
+    check_news
+    search_knowledge`"]
+    P["`**구매가 판정 에이전트**
+    judge_purchase
+    purchase_history
+    search_knowledge`"]
+    K["`**해설 에이전트**
+    search_knowledge`"]
+  end
+
+  B & N & P & K --> V
+
+  V["`**검증**
+  답의 숫자 ↔ 이 대화의 도구 결과 · 사용자 말
+  전망 문장 차단`"]
+  V -->|통과| A(["답"])
+  V -.->|"실패 · 사유를 붙여 1회 재작성"| SP
+
+  M1[("대화 기억 · 체크포인터")]
+  M2[("구매 기록 · PurchaseMemory")]
+  M3[("지식 · FAISS")]
+  M1 -.- R
+  M2 -.- P
+  M3 -.- K
+
+  classDef red stroke:#d0211c,color:#d0211c,stroke-width:2px
+  class V red
