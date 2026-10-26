@@ -11,6 +11,7 @@
 import datetime as dt
 import statistics
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -57,7 +58,13 @@ def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[d
 def fetch(item: str, market: str = "110001", today: dt.date | None = None) -> list[dict]:
     """정산일 오늘·내일 두 날을 받는다. 어젯밤 낙찰분과 오늘 낮 낙찰분이 갈라져 들어오기 때문."""
     today = today or dt.date.today()
-    return [r for d in (today, today + dt.timedelta(days=1)) for r in fetch_settled(item, d, market)]
+    return _fetch_many(item, [today, today + dt.timedelta(days=1)], market)
+
+
+def _fetch_many(item: str, settled: list[dt.date], market: str) -> list[dict]:
+    """정산일 여러 날을 동시에 받는다(하루씩 차례로 받으면 브리핑 한 번에 30초 가까이 걸렸다)."""
+    with ThreadPoolExecutor(max_workers=len(settled)) as pool:
+        return [r for rows in pool.map(lambda d: fetch_settled(item, d, market), settled) for r in rows]
 
 
 def by_bid_date(rows: list[dict]) -> dict[str, list[dict]]:
@@ -71,7 +78,7 @@ def by_bid_date(rows: list[dict]) -> dict[str, list[dict]]:
 def previous_sessions(item: str, before: dt.date, n: int = 3, market: str = "110001",
                       lookback: int = 7) -> list[tuple[dt.date, "Summary"]]:
     """before 이전 낙찰일 n개의 요약(오래된 날이 앞). 정산일을 거슬러 받아 낙찰일로 다시 묶는다."""
-    rows = [r for k in range(0, lookback) for r in fetch_settled(item, before - dt.timedelta(days=k), market)]
+    rows = _fetch_many(item, [before - dt.timedelta(days=k) for k in range(lookback)], market)
     sessions = []
     for d, group in sorted(by_bid_date(rows).items()):
         if d < before.isoformat() and (s := summarize(group, item)):
