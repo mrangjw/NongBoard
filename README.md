@@ -48,6 +48,22 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 - KAMIS 품종은 산 것의 품종, 없으면 어젯밤 경매 주력 품종에 맞춰 고른다 (같은 날 여름(고랭지)·가을이 함께 공시되는 시기가 있다)
 - 품목별 지난 구매 단가를 `data/memory/purchases.json` 에 기억해 「지난번 대비」를 보여준다 (git 제외)
 
+## 화면·서버
+```bash
+.venv/bin/streamlit run app/streamlit_app.py           # 화면 (API_URL 이 없으면 FastAPI 를 같은 프로세스에서 띄운다)
+.venv/bin/uvicorn nongboard.api:app --port 8000        # 서버만 따로 띄울 때 → API_URL=http://127.0.0.1:8000
+```
+| 엔드포인트 | 내용 |
+|---|---|
+| `GET /brief/{item}` | 어젯밤 경매(낙찰 건별 점 포함)·이상 신호·KAMIS 기준선·단계별 평년 대비 |
+| `POST /price` | 내가 산 값 판정 `{"text": ...}` |
+| `POST /news` | 가격 뉴스 확인 `{"text": ...}` |
+| `POST /ask` | 에이전트 `{"question": ..., "session_id": ...}` — 세션별 대화 기억 |
+
+- 탭 4개: 브리핑 · 산 값 · 뉴스 · 묻기
+- 브리핑의 그림은 어젯밤 낙찰 건별 kg당 단가 × 낙찰 물량(실측). 물량가중 단가(실선)와 건수 단순평균(점선)
+- 브리핑은 경매·KAMIS 조회를 동시에 돌리고(29초 → 5초), 화면에서 10분 캐시한다
+
 ## 가격 뉴스 확인
 - LLM(`claude-opus-5-5`)은 기사에 **적힌 것만** 뽑는다: 품목·가격·단위·단계를 가리키는 말·등락률과 기준
 - 단계 보정·단위 환산·대조·판정은 코드가 한다. LLM 은 숫자를 만들거나 판정하지 않는다

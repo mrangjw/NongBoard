@@ -10,3 +10,7 @@ langgraph==1.0.3
 langgraph-checkpoint==3.0.1
 langgraph-prebuilt==1.0.5
 # 플랫폼(AOAI)에서만: langchain-openai
+fastapi==0.162.0
+uvicorn==0.54.0
+streamlit==1.66.1
+httpx==0.28.1

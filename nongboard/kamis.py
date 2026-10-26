@@ -139,7 +139,7 @@ class Baseline:
     retail: list[Entry]
 
 
-def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: float = 1.0) -> Baseline | None:
+def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: float = 0.3) -> Baseline | None:
     """가장 최근에 가격이 있는 날의 도매·소매 기준선."""
     category = CATEGORY.get(item, "200")
     day = today or dt.date.today()

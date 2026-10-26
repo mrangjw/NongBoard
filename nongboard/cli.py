@@ -6,7 +6,7 @@ python -m nongboard ask "<질문>"        — 에이전트에게 자연어로 �
 import datetime as dt
 import sys
 
-from . import auction, kamis, normal, signals
+from . import auction, kamis, signals
 
 
 def _won(v: float | None, unit: str = "원/kg") -> str:
@@ -66,14 +66,12 @@ def render_compare(s: auction.Summary, b: kamis.Baseline) -> list[str]:
 
 
 def render_signals(s: auction.Summary) -> list[str]:
-    try:
-        days = normal.load(s.item)
-    except FileNotFoundError:
+    from .briefing import signal_report
+
+    rep = signal_report(s)
+    if rep is None:
         return [f"[오늘의 이상 신호] {s.item} 일별 기준 패널이 없다 — scripts/build_daily_panel.py"]
-    d = dt.date.fromisoformat(s.last_bid[:10])
-    recent = [signals.states(signals.today_from_summary(p), pd, days)[0]
-              for pd, p in auction.previous_sessions(s.item, d)]
-    rep = signals.evaluate(signals.today_from_summary(s), d, days, recent)
+    d = rep.date
     L = [f"[오늘의 이상 신호] {d} {'월화수목금토일'[d.weekday()]}요일 밤 · 비교 = 직전 {rep.years}개 연도 같은 시기 같은 요일"]
     if rep.alerts:
         L += [f"  🔔 {signals.describe(a)}" for a in rep.alerts]
