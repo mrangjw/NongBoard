@@ -181,7 +181,7 @@ def ladder_chart(ladder: dict):
         r = pd.DataFrame([{"v": rng["low"], "v2": rng["high"], "mid": (rng["low"] + rng["high"]) / 2,
                            "label": rng["label"]}])
         layers.append(alt.Chart(r).mark_bar(height=14, color=FAINT).encode(x=x, x2="v2:Q", y=alt.value(52)))
-        ends = pd.DataFrame([{"v": rng["low"], "t": f'중품 {rng["low"]:,}'}, {"v": rng["high"], "t": f'상품 {rng["high"]:,}'}])
+        ends = pd.DataFrame([{"v": rng["low"], "t": f'{rng["low"]:,}'}, {"v": rng["high"], "t": f'{rng["high"]:,}'}])
         layers.append(alt.Chart(ends).mark_tick(color=MUTED, thickness=1.5, size=14).encode(x=x, y=alt.value(52)))
         layers.append(alt.Chart(ends).mark_text(fontSize=11, color=MUTED, dy=20).encode(x=x, y=alt.value(52), text="t:N"))
         layers.append(alt.Chart(r).mark_text(fontSize=11, color=MUTED, dy=36).encode(

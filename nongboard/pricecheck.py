@@ -2,7 +2,9 @@
 
 단계를 건너 단위를 환산하지 않는다. KAMIS 도매 규격(10kg 3포기)으로 1포기를 환산하면
 6,933원인데 KAMIS 소매 1포기는 4,533원이었다(2026-10-23) — 소매 조사 포기가 더 작다.
-그래서 망·kg 으로 샀으면 도매·경락과, 포기로 샀으면 소매와만 비교한다.
+그래서 망·kg 으로 샀으면 도매·경락과, 낱개(포기·개 등)로 샀으면 같은 낱개 단위의 소매와만 비교한다.
+KAMIS 소매 단위는 품목마다 다르다(배추·양배추 1포기, 무 1개, 양파·대파·당근 1kg, 2026-10-26).
+kg 소매가 있는 품목을 마트·시장에서 kg 으로 샀으면 소매를 판정 기준으로 쓴다.
 판정 기준은 KAMIS 가 주는 중품~상품 가격 범위다.
 """
 import datetime as dt
@@ -13,6 +15,9 @@ from . import auction, kamis, ladder
 from .llm import LLM
 from .memory import PurchaseMemory
 
+PIECES = ("포기", "개", "통", "단", "송이")
+RETAIL_CHANNELS = ("마트", "시장", "슈퍼", "동네", "가게", "온라인", "편의점")
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -20,7 +25,7 @@ SCHEMA = {
         "variety": {"type": ["string", "null"], "description": "적혀 있으면 품종. 예: 고랭지, 가을배추"},
         "total_price": {"type": "number", "description": "지불한 총액(원)"},
         "quantity": {"type": "number", "description": "산 단위의 개수. 예: 한 망 → 1, 두 박스 → 2. 없으면 1"},
-        "unit": {"type": "string", "description": "산 단위. 예: 망, 박스, 포기, kg"},
+        "unit": {"type": "string", "description": "산 단위. 예: 망, 박스, 포기, 개, kg"},
         "unit_kg": {"type": ["number", "null"], "description": "단위 하나의 무게(kg)가 적혀 있으면. 예: 10kg 한 망 → 10"},
         "heads_per_unit": {"type": ["number", "null"], "description": "단위 하나의 포기 수가 적혀 있으면. 예: 3포기 한 망 → 3"},
         "channel": {"type": ["string", "null"], "description": "산 곳. 예: 거래처, 마트, 시장"},
@@ -33,7 +38,7 @@ SYSTEM = """농산물 구매 문장에서 구매 정보를 뽑는다.
 규칙
 - 문장에 적힌 것만 옮긴다. 무게·포기 수·단가를 계산하거나 추측해서 채우지 않는다. 없으면 null.
 - total_price 는 지불한 총액이다. 「한 망에 9,000원씩 두 망」이면 18000, quantity 2.
-- unit 이 「포기」면 heads_per_unit 은 1 이다."""
+- 「무 한 개」처럼 낱개로 샀으면 unit 은 그 낱개 단위(개·포기·통·단)이고 quantity 는 개수다."""
 
 
 @dataclass
@@ -57,9 +62,25 @@ class Purchase:
         return self.per_unit / kg if kg else None
 
     @property
-    def per_head(self) -> float | None:
-        heads = 1.0 if "포기" in self.unit else self.heads_per_unit
-        return self.per_unit / heads if heads else None
+    def piece(self) -> str | None:
+        """낱개 단위 이름. 「3포기 한 망」처럼 망 안의 포기 수만 있으면 포기."""
+        word = next((w for w in PIECES if w in self.unit), None)
+        return unit_word(word) if word else ("포기" if self.heads_per_unit else None)
+
+    @property
+    def per_piece(self) -> float | None:
+        if any(w in self.unit for w in PIECES):
+            return self.per_unit
+        return self.per_unit / self.heads_per_unit if self.heads_per_unit else None
+
+
+SAME_PIECE = {"통": "포기"}  # 양배추·배추 「한 통」 = 「한 포기」
+
+
+def unit_word(unit: str) -> str:
+    """'1포기' → '포기', '1kg' → 'kg', '통' → '포기'"""
+    word = re.sub(r"^[\d.]+\s*", "", unit or "")
+    return SAME_PIECE.get(word, word)
 
 
 @dataclass
@@ -75,9 +96,9 @@ def extract(llm: LLM, text: str) -> Purchase:
 
 
 def _range(entries: list[kamis.Entry], value) -> tuple[float | None, float | None]:
-    """(중품, 상품) 값. value(entry) 로 꺼낸다."""
-    by_rank = {e.rank: value(e) for e in entries}
-    return by_rank.get("중품"), by_rank.get("상품")
+    """중품·상품 값의 (작은 값, 큰 값). KAMIS 가 상품을 중품보다 낮게 공시하는 날도 있다(무 소매 2026-10-26)."""
+    vals = [v for e in entries if e.rank in ("중품", "상품") and (v := value(e)) is not None]
+    return (min(vals), max(vals)) if vals else (None, None)
 
 
 def position(mine: float, low: float | None, high: float | None, name: str) -> str:
@@ -86,10 +107,10 @@ def position(mine: float, low: float | None, high: float | None, name: str) -> s
     low = low if low is not None else high
     high = high if high is not None else low
     if mine < low:
-        return f"{name} 중품보다 {(1 - mine / low) * 100:.0f}% 쌈"
+        return f"{name} 범위보다 {(1 - mine / low) * 100:.0f}% 쌈"
     if mine > high:
-        return f"{name} 상품보다 {(mine / high - 1) * 100:.0f}% 비쌈"
-    return f"{name} 중품~상품 범위 안"
+        return f"{name} 범위보다 {(mine / high - 1) * 100:.0f}% 비쌈"
+    return f"{name} 범위 안"
 
 
 def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | None,
@@ -109,24 +130,33 @@ def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | Non
             low, high = _range(wholesale, lambda e: e.per_kg("당일"))
             r.verdict = position(mine, low, high, "KAMIS 도매")
             kind = wholesale[0].kind
-            r.lines.append(f"  KAMIS 도매(중도매인 판매가, {kind}) 중품 {low or 0:,.0f} ~ 상품 {high or 0:,.0f}원/kg")
+            r.lines.append(f"  KAMIS 도매(중도매인 판매가, {kind}) {low or 0:,.0f} ~ {high or 0:,.0f}원/kg (중품·상품)")
         if night:
             r.lines.append(f"  어젯밤 경락가(물량가중) {night.weighted_price:,.0f}원/kg — 산 값은 {mine / night.weighted_price:.1f}배"
                            " (경매는 중도매인이 사는 값이라 거래처 가격의 바닥선)")
-    elif p.per_head is not None:
-        basis, mine = "포기", p.per_head
-        r.lines.append(f"  → 포기당 {mine:,.0f}원")
-        if retail:
-            low, high = _range(retail, lambda e: e.prices.get("당일"))
+        retail_kg = [e for e in retail if e.unit_kg]
+        if retail_kg:
+            low, high = _range(retail_kg, lambda e: e.per_kg("당일"))
+            r.lines.append(f"  KAMIS 소매({retail_kg[0].kind}) {high or low:,.0f}원/kg")
+            if p.channel and any(c in p.channel for c in RETAIL_CHANNELS):
+                r.verdict = position(mine, low, high, "KAMIS 소매")
+    elif p.per_piece is not None:
+        basis, mine = p.piece, p.per_piece
+        r.lines.append(f"  → {basis}당 {mine:,.0f}원")
+        same = [e for e in retail if unit_word(e.unit) == basis]
+        if same:
+            low, high = _range(same, lambda e: e.prices.get("당일"))
             r.verdict = position(mine, low, high, "KAMIS 소매")
-            r.lines.append(f"  KAMIS 소매({retail[0].kind}) "
-                           + " / ".join(f"{e.rank} {e.prices['당일']:,}원/{e.unit}" for e in retail))
-        r.lines.append("  ※ 포기 크기는 조사마다 달라 도매(10kg 망) 값과는 환산해 비교하지 않는다")
+            r.lines.append(f"  KAMIS 소매({same[0].kind}) "
+                           + " / ".join(f"{e.rank} {e.prices['당일']:,}원/{e.unit}" for e in same))
+        elif retail:
+            r.lines.append(f"  KAMIS 소매는 {retail[0].unit} 단위라 {basis} 단위와 직접 비교하지 않는다")
+        r.lines.append(f"  ※ {basis} 크기는 조사마다 달라 도매 값과는 환산해 비교하지 않는다")
     else:
-        r.lines.append("  무게나 포기 수가 없어 단가를 낼 수 없다 — 「10kg 한 망」처럼 알려주면 비교한다")
+        r.lines.append("  무게나 개수가 없어 단가를 낼 수 없다 — 「10kg 한 망」「한 개」처럼 알려주면 비교한다")
         return r
 
-    used = (wholesale if basis == "kg" else retail)
+    used = wholesale if basis == "kg" else [e for e in retail if unit_word(e.unit) == basis]
     if base and used:
         kamis_kind = used[0].kind
         source = "산 것" if p.variety else "어젯밤 경매 주력"
@@ -138,10 +168,13 @@ def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | Non
     if p.channel and "거래처" in p.channel:
         r.lines.append("  ※ 거래처 가격엔 배송·소분 비용이 들어 있을 수 있다")
 
-    r.ladder = ladder.mark(ladder.kg(base, night, hint) if basis == "kg" else ladder.head(base, hint), mine, "산 값")
+    if basis == "kg":
+        r.ladder = ladder.mark(ladder.kg(base, night, hint), mine, "산 값")
+    elif used:
+        r.ladder = ladder.mark(ladder.head(base, hint), mine, "산 값")
     if memory is not None and basis:
         prev = memory.last(p.item, basis)
-        if prev:
+        if prev and r.ladder:
             r.ladder["points"].append({"label": f"지난번 {prev['date'][5:]}", "value": prev["price"]})
             r.lines.append(f"  지난번({prev['date']}) {prev['price']:,.0f}원/{basis} → 이번 {(mine / prev['price'] - 1) * 100:+.0f}%")
         memory.add(p.item, {"date": (today or dt.date.today()).isoformat(), "basis": basis,
