@@ -14,7 +14,7 @@ import urllib.parse
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from . import config, http
+from . import config, http, regions
 
 BASE = "https://apis.data.go.kr/B552845/katRealTime2/trades2"
 PAGE = 1000
@@ -43,17 +43,40 @@ def _call(conds: dict, page: int, rows: int) -> dict:
     return http.get_json(f"{BASE}?{q}", timeout=90).get("response", {})
 
 
+def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[dict]:
+    """정산일 하루치 전건."""
+    conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
+    total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
+    rows: list[dict] = []
+    for pg in range(1, (total - 1) // PAGE + 2 if total else 1):
+        body = _call(conds, pg, PAGE).get("body", {})
+        rows += (body.get("items") or {}).get("item") or []
+    return rows
+
+
 def fetch(item: str, market: str = "110001", today: dt.date | None = None) -> list[dict]:
     """정산일 오늘·내일 두 날을 받는다. 어젯밤 낙찰분과 오늘 낮 낙찰분이 갈라져 들어오기 때문."""
     today = today or dt.date.today()
-    rows: list[dict] = []
-    for d in (today, today + dt.timedelta(days=1)):
-        conds = {"trd_clcln_ymd::EQ": d.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
-        total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
-        for pg in range(1, (total - 1) // PAGE + 2 if total else 1):
-            body = _call(conds, pg, PAGE).get("body", {})
-            rows += (body.get("items") or {}).get("item") or []
-    return rows
+    return [r for d in (today, today + dt.timedelta(days=1)) for r in fetch_settled(item, d, market)]
+
+
+def by_bid_date(rows: list[dict]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        if r.get("scsbd_dt"):
+            out[r["scsbd_dt"][:10]].append(r)
+    return dict(out)
+
+
+def previous_sessions(item: str, before: dt.date, n: int = 3, market: str = "110001",
+                      lookback: int = 7) -> list[tuple[dt.date, "Summary"]]:
+    """before 이전 낙찰일 n개의 요약(오래된 날이 앞). 정산일을 거슬러 받아 낙찰일로 다시 묶는다."""
+    rows = [r for k in range(0, lookback) for r in fetch_settled(item, before - dt.timedelta(days=k), market)]
+    sessions = []
+    for d, group in sorted(by_bid_date(rows).items()):
+        if d < before.isoformat() and (s := summarize(group, item)):
+            sessions.append((dt.date.fromisoformat(d), s))
+    return sessions[-n:]
 
 
 @dataclass
@@ -82,6 +105,7 @@ class Summary:
     by_size: list[Group] = field(default_factory=list)
     by_variety: list[Group] = field(default_factory=list)
     by_origin: list[Group] = field(default_factory=list)
+    by_province: list[Group] = field(default_factory=list)
     by_corp: list[Group] = field(default_factory=list)
     excluded: int = 0
     raw_count: int = 0
@@ -129,6 +153,7 @@ def summarize(rows: list[dict], item: str, market_name: str = "서울가락") ->
         by_size=[by_size[n] for n, _ in SIZE_BINS if n in by_size],
         by_variety=_grouped(dom, lambda r: r.get("gds_sclsf_nm") or "(미상)"),
         by_origin=_grouped(dom, lambda r: r.get("plor_nm") or "(미상)"),
+        by_province=_grouped(dom, lambda r: regions.province(r.get("plor_nm"))),
         by_corp=_grouped(dom, lambda r: r.get("corp_nm") or "(미상)"),
         excluded=len(rows) - len(dom),
         raw_count=len(rows),
