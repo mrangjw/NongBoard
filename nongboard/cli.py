@@ -1,4 +1,6 @@
-"""python -m nongboard [품목] — 어젯밤 경매 분포와 KAMIS 기준선을 나란히 출력한다."""
+"""python -m nongboard [품목]             — 어젯밤 경매 분포 + 이상 신호 + KAMIS 기준선
+python -m nongboard news "<기사 문장>"  — 기사 속 가격이 어느 단계 값인지 가리고 대조
+"""
 import datetime as dt
 import sys
 
@@ -80,8 +82,21 @@ def render_signals(s: auction.Summary) -> list[str]:
     return L
 
 
+def news(text: str) -> None:
+    from . import llm, newscheck
+
+    for c in newscheck.run(llm.ClaudeLLM(), text):
+        print(f"[{c.verdict}]")
+        print("\n".join(c.lines))
+        print()
+    print("판정 기준: 같은 단계 데이터와 ±10% 안이면 「맞음」. 기사 날짜와 데이터 조사일이 다를 수 있다.")
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "news":
+        text = " ".join(argv[1:]) if len(argv) > 1 else sys.stdin.read()
+        return news(text)
     item = argv[0] if argv else "배추"
     s = auction.summarize(auction.fetch(item), item)
     b = kamis.baseline(item)

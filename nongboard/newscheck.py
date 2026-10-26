@@ -1,0 +1,204 @@
+"""가격 뉴스 확인 — 기사 속 가격이 어느 유통 단계의 값인지 가리고 실제 데이터와 대조한다.
+
+LLM 은 기사에 적힌 것만 뽑는다. 단계 보정·단위 환산·대조·판정은 전부 이 모듈의 코드가 한다.
+"""
+import re
+from dataclasses import dataclass, field
+
+import datetime as dt
+
+from . import auction, kamis, normal
+from .llm import LLM
+
+STAGES = ["소매", "도매", "경락", "산지", "물가지수", "불명"]
+BASES = ["전일", "전주", "전월", "전년", "평년", "불명"]
+KAMIS_LABEL = {"전일": "1일전", "전주": "1주일전", "전월": "1개월전", "전년": "1년전", "평년": "평년"}
+TOLERANCE = 0.10  # 기사 수치와 데이터가 이 비율 안이면 「맞음」 (반올림·조사일 차이 흡수)
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "claims": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "quote": {"type": "string", "description": "가격이 나온 기사 원문 구절"},
+                    "item": {"type": "string", "description": "품목 기본명. 예: 배추, 무, 양파"},
+                    "price": {"type": ["number", "null"], "description": "원 단위 가격. 적혀 있지 않으면 null"},
+                    "unit": {"type": ["string", "null"], "description": "가격의 단위. 예: 1포기, 10kg, 1kg"},
+                    "stage_words": {"type": ["string", "null"],
+                                    "description": "유통 단계를 가리키는 기사 속 말 그대로. 예: 소매가격, 가락시장 경락가"},
+                    "stage": {"type": "string", "enum": STAGES},
+                    "change_pct": {"type": ["number", "null"], "description": "등락률(%). 하락은 음수"},
+                    "change_basis": {"type": "string", "enum": BASES},
+                },
+                "required": ["quote", "item", "price", "unit", "stage_words", "stage", "change_pct", "change_basis"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["claims"],
+    "additionalProperties": False,
+}
+
+SYSTEM = """농산물 가격 기사에서 가격 주장을 뽑는다.
+
+규칙
+- 기사에 적힌 것만 옮긴다. 숫자를 계산하거나 추측해서 채우지 않는다. 없으면 null 또는 「불명」.
+- stage 는 기사에 단계를 가리키는 말이 있을 때만 정한다.
+  소매 = 소매가격, 마트·전통시장 판매가 / 도매 = 도매가격, 중도매인 판매가 /
+  경락 = 경락가, 경매가, 낙찰가 / 산지 = 산지가격, 포전 거래가 / 물가지수 = 소비자·생산자물가지수
+  단계를 가리키는 말이 없으면 「불명」. 단위만 보고 단계를 정하지 않는다.
+- change_basis 는 「전년 대비」「평년보다」처럼 기준이 적혀 있을 때만 정한다.
+- 가격이나 등락률이 들어 있는 구절마다 claim 하나."""
+
+
+@dataclass
+class Claim:
+    quote: str
+    item: str
+    price: float | None
+    unit: str | None
+    stage_words: str | None
+    stage: str
+    change_pct: float | None
+    change_basis: str
+    stage_guessed: bool = False
+
+
+def extract(llm: LLM, text: str) -> list[Claim]:
+    return [Claim(**c) for c in llm.extract(SYSTEM, text, SCHEMA)["claims"]]
+
+
+def resolve_stage(c: Claim) -> Claim:
+    """기사가 단계를 밝히지 않았을 때만 단위로 추정하고, 추정임을 남긴다."""
+    if c.stage != "불명":
+        return c
+    unit = c.unit or ""
+    if re.search(r"포기|개|통|단", unit):
+        c.stage, c.stage_guessed = "소매", True
+    elif re.search(r"\d+\s*kg|망|상자|박스", unit) and not re.fullmatch(r"\s*1\s*kg\s*", unit):
+        c.stage, c.stage_guessed = "도매", True
+    return c
+
+
+def base_item(item: str) -> str:
+    return item.split()[0] if item else item
+
+
+@dataclass
+class Check:
+    claim: Claim
+    lines: list[str] = field(default_factory=list)
+    verdict: str = "비교 불가"
+
+
+def _verdict(claimed: float, actual: float | None) -> tuple[str, str]:
+    if actual is None:
+        return "비교 불가", "같은 단계 데이터 없음"
+    gap = claimed / actual - 1
+    return ("맞음" if abs(gap) <= TOLERANCE else "다름"), f"데이터 대비 {gap * 100:+.0f}%"
+
+
+def _unit_scale(unit: str | None) -> float | None:
+    """기사 단위의 kg. '10kg' → 10, '1포기' → None"""
+    return kamis.unit_kg(unit or "")
+
+
+def _top(entries: list[kamis.Entry]) -> kamis.Entry | None:
+    return next((e for e in entries if e.rank == "상품"), entries[0] if entries else None)
+
+
+def _vs(today: float | None, ref: float | None) -> str:
+    return f"평년 대비 {(today / ref - 1) * 100:+.0f}%" if today and ref else "평년 대비 -"
+
+
+def night_normal(night: auction.Summary) -> float | None:
+    """경락 평년 = 일별 패널의 같은 시기·같은 요일 물량가중 단가 (패널이 없으면 None)."""
+    try:
+        days = normal.load(night.item)
+    except FileNotFoundError:
+        return None
+    d = dt.date.fromisoformat(night.last_bid[:10])
+    return normal.compare(normal.comparable_days(days, d), "단가", night.weighted_price, normal.price).normal
+
+
+def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) -> Check:
+    out = Check(c)
+    stage = f"{c.stage}{' (단위로 추정)' if c.stage_guessed else ''}"
+    out.lines.append(f"기사: 「{c.quote}」")
+    out.lines.append(f"  → 단계 {stage} · 가격 {c.price:,.0f}원/{c.unit or '?'}" if c.price is not None
+                     else f"  → 단계 {stage} · 가격 없음")
+
+    retail = _top(base.retail) if base else None
+    wholesale = _top(base.wholesale) if base else None
+    kg = _unit_scale(c.unit)
+
+    if c.price is not None:
+        if c.stage == "소매" and retail:
+            if retail.unit_kg is None and kg is None:
+                v, note = _verdict(c.price, retail.prices["당일"])
+                out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.prices['당일']:,}원/{retail.unit} · {note}")
+                out.verdict = v
+            else:
+                out.lines.append(f"  KAMIS 소매 단위({retail.unit})와 기사 단위({c.unit})가 달라 직접 비교 불가")
+        elif c.stage == "도매" and wholesale and kg:
+            v, note = _verdict(c.price / kg, wholesale.per_kg("당일"))
+            out.lines.append(f"  KAMIS 도매(중도매인 판매가) {wholesale.kind} {wholesale.per_kg('당일'):,.0f}원/kg"
+                             f" · 기사 {c.price / kg:,.0f}원/kg · {note}")
+            out.verdict = v
+        elif c.stage == "경락" and night and kg:
+            v, note = _verdict(c.price / kg, night.weighted_price)
+            out.lines.append(f"  어젯밤 경락가(물량가중) {night.weighted_price:,.0f}원/kg · 기사 {c.price / kg:,.0f}원/kg · {note}")
+            out.verdict = v
+        if c.stage_guessed and c.stage == "도매" and night and kg:
+            # 「시장에서 거래됐다」는 경락가로도 읽힌다. 추정이면 두 해석을 다 보여주고 판정을 보류한다
+            alt, alt_note = _verdict(c.price / kg, night.weighted_price)
+            out.lines.append(f"  경락가로 읽으면: 어젯밤 경락가 {night.weighted_price:,.0f}원/kg · {alt_note}")
+            if alt != out.verdict:
+                out.verdict = f"단계 불명 — 도매로 읽으면 {out.verdict}, 경락으로 읽으면 {alt}"
+        if c.stage in ("산지", "물가지수"):
+            out.lines.append(f"  {c.stage} 값은 이 도구의 데이터 범위 밖 — 아래 다른 단계와만 나란히 본다")
+
+    if c.change_pct is not None and c.change_basis in KAMIS_LABEL:
+        series = retail if c.stage == "소매" else wholesale if c.stage in ("도매", "불명") else None
+        if series and series.prices.get(KAMIS_LABEL[c.change_basis]):
+            ref = series.prices[KAMIS_LABEL[c.change_basis]]
+            actual = (series.prices["당일"] / ref - 1) * 100
+            ok = abs(actual - c.change_pct) <= TOLERANCE * 100
+            ma = " (비교값은 5일 이동평균)" if KAMIS_LABEL[c.change_basis] in kamis.MOVING_AVG else ""
+            out.lines.append(f"  등락률: 기사 {c.change_basis} 대비 {c.change_pct:+.0f}% / KAMIS {actual:+.0f}%{ma}"
+                             f" → {'맞음' if ok else '다름'}")
+            if out.verdict == "비교 불가":
+                out.verdict = "맞음" if ok else "다름"
+
+    out.lines.append("  같은 날 단계별 (평년 대비):")
+    if retail:
+        out.lines.append(f"    소매  {retail.prices['당일']:,}원/{retail.unit} {_vs(retail.prices['당일'], retail.prices['평년'])}"
+                         f" ({retail.kind})")
+    if wholesale:
+        out.lines.append(f"    도매  {wholesale.per_kg('당일'):,.0f}원/kg {_vs(wholesale.prices['당일'], wholesale.prices['평년'])}"
+                         f" ({wholesale.kind}, 중도매인 판매가)")
+    if night:
+        main = night.main_variety
+        out.lines.append(f"    경락  {night.weighted_price:,.0f}원/kg {_vs(night.weighted_price, night_normal(night))}"
+                         f" (물량가중, 주력 {main.name if main else '-'})")
+    if base:
+        out.lines.append(f"  ※ KAMIS 조사일 {base.regday}" + (f" · 경락 {night.last_bid[:10]}" if night else ""))
+    if c.stage_guessed:
+        out.lines.append("  ⚠️ 기사가 단계를 밝히지 않아 단위로 추정했다")
+    return out
+
+
+def run(llm: LLM, text: str) -> list[Check]:
+    claims = [resolve_stage(c) for c in extract(llm, text)]
+    cache: dict[str, tuple] = {}
+    checks = []
+    for c in claims:
+        item = base_item(c.item)
+        if item not in cache:
+            night = auction.summarize(auction.fetch(item), item)
+            cache[item] = (kamis.baseline(item), night)
+        checks.append(check(c, *cache[item]))
+    return checks
