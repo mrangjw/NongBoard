@@ -48,6 +48,12 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
     def health() -> dict:
         return {"ok": True}
 
+    @app.get("/items")
+    def items() -> dict:
+        from . import kamis, normal
+        return {"items": [{"name": i, "panel": (normal.PANEL_DIR / f"{i}_110001_daily.json").exists()}
+                          for i in kamis.ITEMS]}
+
     @app.get("/brief/{item}")
     def get_brief(item: str) -> dict:
         from . import briefing
@@ -58,7 +64,7 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
         from . import auction, kamis, pricecheck
         p = pricecheck.extract(_llm(), body.text)
         r = pricecheck.judge(p, kamis.baseline(p.item), auction.summarize(auction.fetch(p.item), p.item), _memory())
-        return {"verdict": r.verdict, "lines": r.lines, "purchase": asdict(p)}
+        return {"verdict": r.verdict, "lines": r.lines, "ladder": r.ladder, "purchase": asdict(p)}
 
     @app.post("/news")
     def post_news(body: TextIn) -> dict:
@@ -66,7 +72,8 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
         checks = newscheck.run(_llm(), body.text)
         if not checks:
             raise HTTPException(422, "가격 주장 없음")
-        return {"checks": [{"verdict": c.verdict, "lines": c.lines, "claim": asdict(c.claim)} for c in checks]}
+        return {"checks": [{"verdict": c.verdict, "lines": c.lines, "ladder": c.ladder, "claim": asdict(c.claim)}
+                           for c in checks]}
 
     @app.post("/ask")
     def post_ask(body: AskIn) -> dict:

@@ -22,7 +22,9 @@ from . import config, http
 BASE = "https://www.kamis.or.kr/service/price/xml.do"
 CACHE = config.ROOT / "data" / "cache" / "kamis"
 WHOLESALE, RETAIL = "02", "01"
-CATEGORY = {"배추": "200", "무": "200", "양파": "200", "대파": "200", "양배추": "200"}
+ITEMS = ["배추", "무", "양파", "대파", "양배추", "당근"]  # 경매·KAMIS 양쪽에 있는 품목
+CATEGORY = {item: "200" for item in ITEMS}
+KAMIS_NAME = {"대파": "파"}  # 경매 품목명 → KAMIS 품목명
 LABELS = ("당일", "1일전", "1주일전", "2주일전", "1개월전", "1년전", "평년")
 MOVING_AVG = {"1개월전", "1년전", "평년"}
 
@@ -89,8 +91,9 @@ class Entry:
 
 def parse(rows: list[dict], item: str) -> list[Entry]:
     out = []
+    name = KAMIS_NAME.get(item, item)
     for r in rows:
-        if r.get("item_name") != item:
+        if r.get("item_name") != name:
             continue
         prices = {LABELS[i]: to_int(r.get(f"dpr{i + 1}")) for i in range(len(LABELS))}
         if prices["당일"] is None:  # 공휴일·미조사

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import datetime as dt
 
-from . import auction, kamis, normal
+from . import auction, kamis, ladder, normal
 from .llm import LLM
 
 STAGES = ["소매", "도매", "경락", "산지", "물가지수", "불명"]
@@ -92,6 +92,7 @@ class Check:
     claim: Claim
     lines: list[str] = field(default_factory=list)
     verdict: str = "비교 불가"
+    ladder: dict | None = None  # 같은 단위 축의 단계별 기준값과 기사 값 (화면 그림용)
 
 
 def _verdict(claimed: float, actual: float | None) -> tuple[str, str]:
@@ -185,6 +186,10 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
         out.lines.append(f"  ※ KAMIS 조사일 {base.regday}" + (f" · 경락 {night.last_bid[:10]}" if night else ""))
     if c.stage_guessed:
         out.lines.append("  ⚠️ 기사가 단계를 밝히지 않아 단위로 추정했다")
+    if c.price is not None and kg and c.stage in ("도매", "경락"):
+        out.ladder = ladder.mark(ladder.kg(base, night, hint), c.price / kg, "기사")
+    elif c.price is not None and kg is None and c.stage == "소매":
+        out.ladder = ladder.mark(ladder.head(base, hint), c.price, "기사")
     return out
 
 

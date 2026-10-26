@@ -71,3 +71,13 @@ def test_too_few_days_is_not_judged():
     sparse = {"2025-10-26": day(400_000)}
     rep = signals.evaluate(day(9_000_000), D, sparse)
     assert rep.alerts == []
+
+
+def test_band_is_p5_mid_p95(history):
+    b = normal.band(normal.comparable_days(history, D), lambda x: x["kg"])
+    assert b["low"] <= b["mid"] <= b["high"]
+    assert b["n"] >= 25
+
+
+def test_band_needs_enough_days():
+    assert normal.band({2025: [day(1)] * 3}, lambda x: x["kg"]) is None

@@ -9,6 +9,7 @@
   - 건수 단순평균은 소량 거래(단가가 몇 배 높다)에 끌려 올라간다. 시세는 물량가중이다.
 """
 import datetime as dt
+import json
 import statistics
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -44,8 +45,23 @@ def _call(conds: dict, page: int, rows: int) -> dict:
     return http.get_json(f"{BASE}?{q}", timeout=90).get("response", {})
 
 
+CACHE = config.ROOT / "data" / "cache" / "auction"
+SETTLED_AFTER = 2  # 정산일이 이 일수보다 지나면 결과가 바뀌지 않는 것으로 보고 저장해 둔다
+
+
 def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[dict]:
-    """정산일 하루치 전건."""
+    """정산일 하루치 전건. 지난 정산일은 로컬에 저장해 다시 받지 않는다."""
+    path = CACHE / f"{item}_{market}_{settled}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    rows = _fetch_settled(item, settled, market)
+    if (dt.date.today() - settled).days > SETTLED_AFTER:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return rows
+
+
+def _fetch_settled(item: str, settled: dt.date, market: str) -> list[dict]:
     conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
     total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
     rows: list[dict] = []

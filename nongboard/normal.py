@@ -99,3 +99,12 @@ def price(day: dict) -> float | None:
 
 def share(field: str, key: str):
     return lambda day: day[field].get(key, 0) / day["kg"] if day["kg"] else None
+
+
+def band(groups: dict[int, list[dict]], metric) -> dict | None:
+    """같은 시기 과거 영업일 값의 하위 5% · 중앙값 · 상위 5% (신호 기준과 같은 경계)."""
+    pool = sorted(v for days in groups.values() for v in (metric(x) for x in days) if v is not None)
+    if len(pool) < 10:
+        return None
+    at = lambda q: pool[min(len(pool) - 1, int(q * (len(pool) - 1) + 0.5))]  # noqa: E731
+    return {"low": at(0.05), "mid": at(0.5), "high": at(0.95), "n": len(pool)}

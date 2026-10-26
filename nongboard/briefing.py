@@ -2,7 +2,7 @@
 import datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 
-from . import auction, kamis, normal, signals
+from . import auction, kamis, ladder, normal, signals
 
 
 def signal_report(s: auction.Summary, previous=auction.previous_sessions) -> signals.Report | None:
@@ -33,10 +33,29 @@ def _vs(today: float | None, ref: float | None) -> float | None:
     return round((today / ref - 1) * 100, 1) if today and ref else None
 
 
+def history(s: auction.Summary, sessions: list[tuple[dt.date, auction.Summary]]) -> list[dict]:
+    """최근 경매일의 물량가중 단가와, 그 날짜의 같은 시기·같은 요일 평소 범위(하위 5%~상위 5%)."""
+    try:
+        days = normal.load(s.item)
+    except FileNotFoundError:
+        days = None
+    series = sessions + [(dt.date.fromisoformat(s.last_bid[:10]), s)]
+    typical = sorted(x.kg for _, x in series)[len(series) // 2]
+    out = []
+    for d, x in series:
+        if x.kg < typical * normal.OPEN_DAY_RATIO:  # 토요일 밤처럼 경매가 거의 없던 날
+            continue
+        b = normal.band(normal.comparable_days(days, d), normal.price) if days else None
+        out.append({"date": d.isoformat(), "weekday": "월화수목금토일"[d.weekday()],
+                    "price": round(x.weighted_price), "tons": round(x.kg / 1000, 1),
+                    "band": {k: round(v) for k, v in b.items()} if b else None})
+    return out
+
+
 def build(s: auction.Summary | None, rows: list[dict], b: kamis.Baseline | None,
-          rep: signals.Report | None) -> dict:
+          rep: signals.Report | None, sessions: list | None = None) -> dict:
     out: dict = {"item": s.item if s else None, "night": None, "lots": [], "signals": None,
-                 "kamis": None, "stages": []}
+                 "kamis": None, "stages": [], "history": [], "ladder": None, "panel": rep is not None}
     hint = s.main_variety.name if s and s.main_variety else None
     if s:
         out["night"] = {
@@ -65,6 +84,9 @@ def build(s: auction.Summary | None, rows: list[dict], b: kamis.Baseline | None,
             out["stages"].append({"stage": "도매", "value": round(wholesale.per_kg("당일")), "unit": "원/kg",
                                   "vs_normal": _vs(wholesale.prices["당일"], wholesale.prices["평년"]),
                                   "kind": wholesale.kind})
+    out["ladder"] = ladder.kg(b, s, hint)
+    if s and sessions is not None:
+        out["history"] = history(s, sessions)
     if s:
         price = next((x for x in (rep.states if rep else []) if x.kind == "price"), None)
         normal_price = None
@@ -83,5 +105,9 @@ def fetch(item: str) -> dict:
         base = pool.submit(kamis.baseline, item)
         rows = auction.fetch(item)
         s = auction.summarize(rows, item)
-        rep = signal_report(s) if s else None
-        return build(s, rows, base.result(), rep)
+        if not s:
+            return build(None, rows, base.result(), None)
+        # 신호용 직전 3개와 평소 범위 띠용 최근 경매일을 한 번에 받는다
+        sessions = auction.previous_sessions(item, dt.date.fromisoformat(s.last_bid[:10]), n=12, lookback=16)
+        rep = signal_report(s, previous=lambda *_: sessions[-3:])
+        return build(s, rows, base.result(), rep, sessions)

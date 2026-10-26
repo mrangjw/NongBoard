@@ -105,3 +105,19 @@ def test_extract_uses_schema():
     p = pricecheck.extract(FakeLLM(out), "거래처에서 배추 10kg 3포기 한 망 9,000원")
     assert p.per_kg == 900
     assert pricecheck.SCHEMA["additionalProperties"] is False
+
+
+def test_result_carries_ladder_on_same_unit_axis(base, night):
+    r = pricecheck.judge(purchase(total_price=12000), base, night)
+    lad = r.ladder
+    assert lad["unit"] == "원/kg"
+    assert lad["range"]["low"] == 600 and lad["range"]["high"] == 900 and "가을" in lad["range"]["label"]
+    assert lad["points"][0] == {"label": "경락 물량가중", "value": 478}
+    assert lad["mine"] == {"label": "산 값", "value": 1200}
+
+
+def test_heads_ladder_uses_retail_only(base, night):
+    r = pricecheck.judge(purchase(unit="포기", unit_kg=None, total_price=10000, quantity=2), base, night)
+    assert r.ladder["unit"] == "원/1포기"
+    assert r.ladder["mine"]["value"] == 5000
+    assert all("경락" not in p["label"] for p in r.ladder["points"])
