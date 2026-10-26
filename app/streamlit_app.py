@@ -26,13 +26,16 @@ INK, MUTED, FAINT, RULE = "#111111", "#7a7a7a", "#e9e9e9", "#dcdcdc"
 FONT = "Gothic A1"
 EMBED_PORT = 8765
 
-st.set_page_config(page_title="NongBoard", layout="wide")
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+st.set_page_config(page_title="NongBoard", page_icon=str(ASSETS / "logo.png"), layout="wide")
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;700;800&family=Azeret+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;700;800&family=Azeret+Mono:wght@500;700&family=Montserrat:wght@800&display=swap');
 html, body, [class*="st-"], .stMarkdown, button, input, textarea {{font-family: '{FONT}', sans-serif;}}
 .block-container {{padding-top: 1.6rem; max-width: 1180px;}}
-.mark {{font-weight: 800; font-size: 1.25rem; letter-spacing: -.01em;}}
+.mark {{display: flex; align-items: center; gap: .55rem; font-family: 'Montserrat', sans-serif; font-weight: 800;
+        font-size: 1.35rem; letter-spacing: -.02em;}}
+.mark svg {{height: 1.5rem; width: 1.5rem;}}
 .mark i {{font-style: normal; color: {SIGNAL};}}
 .sub {{color: {MUTED}; font-size: .82rem; margin: .1rem 0 1.1rem;}}
 .mono {{font-family: 'Azeret Mono', monospace;}}
@@ -330,7 +333,8 @@ def tab_ask() -> None:
 
 
 head, pick = st.columns([5, 1])
-head.markdown('<div class="mark">Nong<i>Board</i></div>', unsafe_allow_html=True)
+head.markdown(f'<div class="mark">{(ASSETS / "logo.svg").read_text()}<span>Nong<i>Board</i></span></div>',
+              unsafe_allow_html=True)
 item = pick.selectbox("품목", [i["name"] for i in items()], label_visibility="collapsed")
 t1, t2, t3, t4 = st.tabs(["브리핑", "산 값", "뉴스", "묻기"])
 with t1:

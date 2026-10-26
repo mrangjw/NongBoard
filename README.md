@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/social-preview.png" alt="NongBoard" width="640"></p>
+
 # NongBoard
 
 > 제작일: 2026-10-26
@@ -9,6 +11,8 @@
 - 가격 뉴스 확인 — 기사 속 가격이 어느 유통 단계의 값인지 가려 실제 데이터와 대조 (LLM 사용)
 
 가격 예측은 하지 않는다.
+
+로고의 사다리 칸은 유통 단계(경락·도매·소매), 빨간 칸은 내 값이 있는 단계다.
 
 ## 데이터
 - 공공데이터포털 aT 도매시장 실시간 경매정보 (`katRealTime2`)
