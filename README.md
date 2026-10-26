@@ -17,11 +17,30 @@
 ## 실행
 ```bash
 cp .env.example .env
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m nongboard 배추                       # 어젯밤 경매 + 이상 신호 + KAMIS 기준선
 .venv/bin/python -m nongboard news "<기사 문장>"          # 기사 속 가격이 어느 단계 값인지 대조
 .venv/bin/python -m nongboard price "<구매 문장>"         # 내가 산 값이 같은 날 시세 대비 어디쯤인지
+.venv/bin/python -m nongboard ask "<질문>"                # 에이전트에게 자연어로 묻기
 ```
+
+## 에이전트 구조 (LangGraph)
+```
+질문 → [질의 해석] → [브리핑 | 구매가 판정 | 뉴스 확인 | 해설] 에이전트 → [검증] → 답
+                              (ReAct 로 도구 호출)            ↑ 실패 시 사유를 붙여 1회 재작성
+```
+| 구성 | 내용 |
+|---|---|
+| 질의 해석 | 의도(brief/price/news/knowledge)·품목을 구조화 출력으로 가른다 |
+| 담당 에이전트 4개 | 역할별 시스템 프롬프트와 도구 묶음이 다른 ReAct 에이전트 (`langchain.agents.create_agent`) |
+| 도구 7개 | 어젯밤 경매 · KAMIS 기준선 · 이상 신호 · 구매 판정 · 구매 기록 · 뉴스 확인 · 지식 검색 |
+| 검증 | 답의 숫자가 이 대화의 도구 결과나 사용자 말에 있는지 코드로 대조, 전망 문장 차단 |
+| Memory | 대화는 LangGraph 체크포인터(thread_id), 구매 단가는 `PurchaseMemory` |
+| RAG | `nongboard/agent/knowledge/*.md` 를 소제목 단위로 잘라 FAISS 검색 |
+
+- 로컬은 Claude(`claude-opus-5-5`), AOAI 환경변수(`AOAI_ENDPOINT` 등)가 있으면 Azure OpenAI 로 자동 전환
+- 임베딩: 플랫폼은 AOAI 임베딩, 로컬은 문자 n-gram 해시 + IDF(Anthropic 은 임베딩 API 가 없고 지식 조각이 21개뿐이라 내려받는 모델 없이 처리)
+- Opus 5.5 는 강제 tool_choice 를 거절하고 LangChain `with_structured_output` 이 내부에서 그것을 써서, 구조화 출력은 SDK 구조화 출력(`llm.extract`)으로 받는다
 
 ## 내가 산 값 판정
 - 단계를 건너 단위를 환산하지 않는다. KAMIS 도매 규격(10kg 3포기)으로 1포기를 환산하면 6,933원인데 KAMIS 소매 1포기는 4,533원이었다(2026-10-23) — 소매 조사 포기가 더 작다
@@ -46,7 +65,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## 테스트
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
 ```
-네트워크 없이 `tests/fixtures/`의 실제 응답(키는 지움)으로 돈다.
+네트워크·LLM 없이(가짜 모델 주입) `tests/fixtures/`의 실제 응답(키는 지움)으로 돈다.

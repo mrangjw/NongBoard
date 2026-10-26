@@ -43,3 +43,43 @@ class ClaudeLLM:
             raise Refused(getattr(response.stop_details, "explanation", None) or "거절됨")
         body = next(b.text for b in response.content if b.type == "text")
         return json.loads(body)
+
+
+def _env(*names: str, default: str | None = None) -> str | None:
+    import os
+
+    config.load_env()
+    return next((os.environ[n] for n in names if os.environ.get(n)), default)
+
+
+def on_azure() -> bool:
+    """부트캠프 플랫폼처럼 AOAI 환경변수가 있으면 Azure, 아니면 로컬 Claude."""
+    return bool(_env("AOAI_ENDPOINT", "AZURE_OPENAI_ENDPOINT"))
+
+
+def azure_kwargs() -> dict:
+    return {
+        "azure_endpoint": _env("AOAI_ENDPOINT", "AZURE_OPENAI_ENDPOINT"),
+        "api_key": _env("AOAI_API_KEY", "AZURE_OPENAI_API_KEY"),
+        "api_version": _env("AOAI_API_VERSION", "OPENAI_API_VERSION", default="2024-10-21"),
+    }
+
+
+class AzureLLM:
+    """플랫폼용. JSON Schema 구조화 출력은 AzureChatOpenAI 의 json_schema 방식으로 받는다."""
+
+    def __init__(self, deployment: str | None = None):
+        from langchain_openai import AzureChatOpenAI
+
+        self.chat = AzureChatOpenAI(
+            azure_deployment=deployment or _env("AOAI_DEPLOY_GPT4O_MINI", "AOAI_MODEL_GPT41"),
+            **azure_kwargs())
+
+    def extract(self, system: str, text: str, schema: dict) -> dict:
+        structured = self.chat.with_structured_output(
+            {"name": "extract", "schema": schema, "strict": True}, method="json_schema")
+        return structured.invoke([("system", system), ("user", text)])
+
+
+def default_llm() -> LLM:
+    return AzureLLM() if on_azure() else ClaudeLLM()

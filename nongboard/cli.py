@@ -1,6 +1,7 @@
 """python -m nongboard [품목]             — 어젯밤 경매 분포 + 이상 신호 + KAMIS 기준선
 python -m nongboard news "<기사 문장>"  — 기사 속 가격이 어느 단계 값인지 가리고 대조
 python -m nongboard price "<구매 문장>" — 내가 산 값이 같은 날 시세 대비 어디쯤인지
+python -m nongboard ask "<질문>"        — 에이전트에게 자연어로 묻기
 """
 import datetime as dt
 import sys
@@ -103,8 +104,20 @@ def price(text: str) -> None:
     print("\n".join(r.lines))
 
 
+def ask(question: str) -> None:
+    from .agent import graph
+
+    out = graph.ask(graph.default(), question)
+    for line in out["trace"]:
+        print(f"· {line}")
+    print()
+    print(out["messages"][-1].text)
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "ask":
+        return ask(" ".join(argv[1:]) if len(argv) > 1 else sys.stdin.read())
     if argv and argv[0] == "price":
         return price(" ".join(argv[1:]) if len(argv) > 1 else sys.stdin.read())
     if argv and argv[0] == "news":
