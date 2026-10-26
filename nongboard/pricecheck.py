@@ -9,7 +9,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass, field
 
-from . import auction, kamis
+from . import auction, kamis, ladder
 from .llm import LLM
 from .memory import PurchaseMemory
 
@@ -67,6 +67,7 @@ class Result:
     purchase: Purchase
     lines: list[str] = field(default_factory=list)
     verdict: str = "비교 불가"
+    ladder: dict | None = None  # 같은 단위 축의 기준값과 산 값 (화면 그림용)
 
 
 def extract(llm: LLM, text: str) -> Purchase:
@@ -137,9 +138,11 @@ def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | Non
     if p.channel and "거래처" in p.channel:
         r.lines.append("  ※ 거래처 가격엔 배송·소분 비용이 들어 있을 수 있다")
 
+    r.ladder = ladder.mark(ladder.kg(base, night, hint) if basis == "kg" else ladder.head(base, hint), mine, "산 값")
     if memory is not None and basis:
         prev = memory.last(p.item, basis)
         if prev:
+            r.ladder["points"].append({"label": f"지난번 {prev['date'][5:]}", "value": prev["price"]})
             r.lines.append(f"  지난번({prev['date']}) {prev['price']:,.0f}원/{basis} → 이번 {(mine / prev['price'] - 1) * 100:+.0f}%")
         memory.add(p.item, {"date": (today or dt.date.today()).isoformat(), "basis": basis,
                             "price": round(mine), "verdict": r.verdict})
