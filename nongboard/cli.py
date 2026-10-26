@@ -2,7 +2,7 @@
 import datetime as dt
 import sys
 
-from . import auction, kamis
+from . import auction, kamis, normal, signals
 
 
 def _won(v: float | None, unit: str = "원/kg") -> str:
@@ -60,6 +60,26 @@ def render_compare(s: auction.Summary, b: kamis.Baseline) -> list[str]:
     return L
 
 
+def render_signals(s: auction.Summary) -> list[str]:
+    try:
+        days = normal.load(s.item)
+    except FileNotFoundError:
+        return [f"[오늘의 이상 신호] {s.item} 일별 기준 패널이 없다 — scripts/build_daily_panel.py"]
+    d = dt.date.fromisoformat(s.last_bid[:10])
+    recent = [signals.states(signals.today_from_summary(p), pd, days)[0]
+              for pd, p in auction.previous_sessions(s.item, d)]
+    rep = signals.evaluate(signals.today_from_summary(s), d, days, recent)
+    L = [f"[오늘의 이상 신호] {d} {'월화수목금토일'[d.weekday()]}요일 밤 · 비교 = 직전 {rep.years}개 연도 같은 시기 같은 요일"]
+    if rep.alerts:
+        L += [f"  🔔 {signals.describe(a)}" for a in rep.alerts]
+    else:
+        L.append("  알릴 것 없음 — 새로 생긴 이상 신호가 없다")
+    L += [f"  · 계속: {signals.describe(o)}" for o in rep.ongoing]
+    shown = {id(x) for x in rep.alerts + rep.ongoing}
+    L += [f"  · {x.label}: {x.detail}" for x in rep.states if id(x) not in shown]
+    return L
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     item = argv[0] if argv else "배추"
@@ -67,6 +87,8 @@ def main(argv: list[str] | None = None) -> None:
     b = kamis.baseline(item)
     out: list[str] = []
     out += render_auction(s) if s else ["[어젯밤 경매] 데이터 없음 — 경매 전이거나 휴장"]
+    if s:
+        out += [""] + render_signals(s)
     out += [""] + (render_kamis(b) if b else ["[KAMIS 기준선] 최근 7일 안에 가격 없음"])
     if s and b:
         out += [""] + render_compare(s, b)
