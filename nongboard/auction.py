@@ -1,0 +1,135 @@
+"""어젯밤 경매 분포 — aT 도매시장 실시간 경매정보(katRealTime2).
+
+실측으로 알아낸 것:
+  - 등급·규격·물량·금액 집계값이 없다. 재료는 있으므로 직접 계산한다.
+      물량kg = qty × unit_qty      금액 = qty × scsbd_prc
+  - trd_clcln_ymd 는 정산일이라 「오늘」로 조회하면 어젯밤 낙찰분이 온다.
+    리포트 기준은 낙찰 시각 scsbd_dt 다.
+  - 31일만 보존된다.
+  - 건수 단순평균은 소량 거래(단가가 몇 배 높다)에 끌려 올라간다. 시세는 물량가중이다.
+"""
+import datetime as dt
+import statistics
+import urllib.parse
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+from . import config, http
+
+BASE = "https://apis.data.go.kr/B552845/katRealTime2/trades2"
+PAGE = 1000
+IMPORT_MARKS = ("중국", "수입")
+SIZE_BINS = (("~100kg", 100), ("100~500kg", 500), ("500kg~2t", 2000), ("2t 이상", float("inf")))
+
+
+def kg(r: dict) -> float:
+    return float(r.get("qty") or 0) * float(r.get("unit_qty") or 0)
+
+
+def amount(r: dict) -> float:
+    return float(r.get("qty") or 0) * float(r.get("scsbd_prc") or 0)
+
+
+def is_domestic(r: dict) -> bool:
+    return not any(m in (r.get("plor_nm") or "") for m in IMPORT_MARKS) \
+        and "수입" not in (r.get("gds_sclsf_nm") or "")
+
+
+def _call(conds: dict, page: int, rows: int) -> dict:
+    # 키는 이미 인코딩된 값이라 그대로 붙인다. cond[...] 는 대괄호까지 인코딩해야 먹는다.
+    q = f"serviceKey={config.require('DATA_GO_KR_KEY')}&pageNo={page}&numOfRows={rows}&returnType=json"
+    for k, v in conds.items():
+        q += "&" + urllib.parse.quote(f"cond[{k}]", safe="") + "=" + urllib.parse.quote(str(v), safe="")
+    return http.get_json(f"{BASE}?{q}", timeout=90).get("response", {})
+
+
+def fetch(item: str, market: str = "110001", today: dt.date | None = None) -> list[dict]:
+    """정산일 오늘·내일 두 날을 받는다. 어젯밤 낙찰분과 오늘 낮 낙찰분이 갈라져 들어오기 때문."""
+    today = today or dt.date.today()
+    rows: list[dict] = []
+    for d in (today, today + dt.timedelta(days=1)):
+        conds = {"trd_clcln_ymd::EQ": d.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
+        total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
+        for pg in range(1, (total - 1) // PAGE + 2 if total else 1):
+            body = _call(conds, pg, PAGE).get("body", {})
+            rows += (body.get("items") or {}).get("item") or []
+    return rows
+
+
+@dataclass
+class Group:
+    name: str
+    price: float | None  # 원/kg, 물량가중
+    kg: float
+    count: int
+
+    @property
+    def tons(self) -> float:
+        return self.kg / 1000
+
+
+@dataclass
+class Summary:
+    item: str
+    market: str
+    first_bid: str
+    last_bid: str
+    latest_update: str
+    count: int
+    kg: float
+    weighted_price: float
+    simple_mean_price: float
+    by_size: list[Group] = field(default_factory=list)
+    by_variety: list[Group] = field(default_factory=list)
+    by_origin: list[Group] = field(default_factory=list)
+    by_corp: list[Group] = field(default_factory=list)
+    excluded: int = 0
+    raw_count: int = 0
+
+    @property
+    def main_variety(self) -> Group | None:
+        return self.by_variety[0] if self.by_variety else None
+
+
+def _group(name: str, rows: list[dict]) -> Group:
+    q = sum(kg(r) for r in rows)
+    a = sum(amount(r) for r in rows)
+    return Group(name, a / q if q else None, q, len(rows))
+
+
+def _grouped(rows: list[dict], key) -> list[Group]:
+    buckets: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        buckets[key(r)].append(r)
+    return sorted((_group(k, g) for k, g in buckets.items()), key=lambda g: -g.kg)
+
+
+def _size_bin(k: float) -> str:
+    return next(name for name, upper in SIZE_BINS if k < upper)
+
+
+def summarize(rows: list[dict], item: str, market_name: str = "서울가락") -> Summary | None:
+    sold = [r for r in rows if r.get("trd_se") == "경매" and r.get("scsbd_dt") and kg(r) > 0]
+    dom = [r for r in sold if is_domestic(r)]
+    if not dom:
+        return None
+    bids = sorted(r["scsbd_dt"] for r in dom)
+    total = _group(item, dom)
+    by_size = {g.name: g for g in _grouped(dom, lambda r: _size_bin(kg(r)))}
+    return Summary(
+        item=item,
+        market=market_name,
+        first_bid=bids[0][:16],
+        last_bid=bids[-1][:16],
+        latest_update=max(r.get("mdfcn_dt") or "" for r in dom)[:16],
+        count=len(dom),
+        kg=total.kg,
+        weighted_price=total.price,
+        simple_mean_price=statistics.mean(amount(r) / kg(r) for r in dom),
+        by_size=[by_size[n] for n, _ in SIZE_BINS if n in by_size],
+        by_variety=_grouped(dom, lambda r: r.get("gds_sclsf_nm") or "(미상)"),
+        by_origin=_grouped(dom, lambda r: r.get("plor_nm") or "(미상)"),
+        by_corp=_grouped(dom, lambda r: r.get("corp_nm") or "(미상)"),
+        excluded=len(rows) - len(dom),
+        raw_count=len(rows),
+    )
