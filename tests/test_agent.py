@@ -118,9 +118,10 @@ def test_price_agent_records_purchase(store, data, tmp_path):
     t = tools.build(PurchaseLLM(), store, data, mem)
     g = graph.build(ScriptedChat(responses=[call("judge_purchase", purchase_text="배추 10kg 한 망 9,000원"),
                                             AIMessage("kg당 900원입니다.")]), PurchaseLLM(), t)
-    out = graph.ask(g, "배추 10kg 한 망 9,000원에 샀어요")
+    out = graph.ask(g, "배추 10kg 한 망 9,000원에 샀어요", thread_id="s1", user_id="사용자A")
     assert out["trace"][-1] == "검증 → 통과"
-    assert mem.last("배추", "kg")["price"] == 900
+    assert mem.last("배추", "kg", user="사용자A")["price"] == 900
+    assert mem.last("배추", "kg", user="사용자B") is None  # 구매 기록은 사용자별
 
 
 @pytest.mark.parametrize("query,section", [
@@ -145,3 +146,17 @@ def test_knowledge_retrieval(store, query, section):
 def test_verify(answer, ok):
     evidence = ["물량가중 단가 478원/kg 산 값은 1.9배 2026-10-25 271건"]
     assert (verify.check(answer, evidence) == []) is ok
+
+
+def test_conversation_survives_restart_with_sqlite(store, data, tmp_path):
+    sqlite_saver = pytest.importorskip("langgraph.checkpoint.sqlite").SqliteSaver
+    import sqlite3
+
+    def restart(responses):
+        t = tools.build(RouteLLM("brief"), store, data, PurchaseMemory(tmp_path / "m.db"))
+        saver = sqlite_saver(sqlite3.connect(tmp_path / "cp.db", check_same_thread=False))
+        return graph.build(ScriptedChat(responses=responses), RouteLLM("brief"), t, saver)
+
+    graph.ask(restart([AIMessage("첫 답")]), "첫 질문", thread_id="t")
+    out = graph.ask(restart([AIMessage("둘째 답")]), "둘째 질문", thread_id="t")  # 프로세스를 다시 띄운 셈
+    assert [m.text for m in out["messages"]] == ["첫 질문", "첫 답", "둘째 질문", "둘째 답"]

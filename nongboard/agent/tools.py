@@ -6,6 +6,7 @@
 import time
 from dataclasses import dataclass, field
 
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool, tool
 
 from .. import auction, catalog, cli, kamis, newscheck, pricecheck
@@ -14,6 +15,12 @@ from ..memory import PurchaseMemory
 from . import rag
 
 TTL = 600  # 초. 경매·KAMIS 조회 결과 재사용 시간
+
+
+def user_of(config: RunnableConfig | None) -> str:
+    """구매 기록 주인. 실행 설정의 user_id, 없으면 대화 thread_id."""
+    c = (config or {}).get("configurable", {})
+    return c.get("user_id") or c.get("thread_id") or "default"
 
 
 def unsupported(item: str) -> str | None:
@@ -76,19 +83,19 @@ def build(llm: LLM, store, data: Data | None = None, memory: PurchaseMemory | No
         return "\n".join(cli.render_signals(s)) if s else f"{item}: 어젯밤 경매 데이터 없음"
 
     @tool
-    def judge_purchase(purchase_text: str) -> str:
+    def judge_purchase(purchase_text: str, config: RunnableConfig) -> str:
         """사용자가 산 값이 같은 날 시세 대비 어디쯤인지 판정한다. purchase_text 는 사용자가 말한 구매 문장 그대로
         (예: '거래처에서 배추 10kg 한 망을 9,000원에 받았어요'). 판정 결과는 구매 기록에도 남는다."""
         p = pricecheck.extract(llm, purchase_text)
         if msg := unsupported(p.item):
             return msg
-        r = pricecheck.judge(p, data.base(p.item), data.night(p.item), memory)
+        r = pricecheck.judge(p, data.base(p.item), data.night(p.item), memory.for_user(user_of(config)))
         return "\n".join([f"[{r.verdict}]"] + r.lines)
 
     @tool
-    def purchase_history(item: str) -> str:
+    def purchase_history(item: str, config: RunnableConfig) -> str:
         """사용자가 전에 판정받은 구매 기록(날짜·단가·판정). item 은 품목 기본명."""
-        records = memory._load().get(catalog.canonical(item), [])
+        records = memory.records(catalog.canonical(item), user_of(config))
         if not records:
             return f"{item}: 구매 기록 없음"
         return "\n".join(f"{r['date']} {r['price']:,}원/{r['basis']} · {r['verdict']}" for r in records[-10:])

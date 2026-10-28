@@ -285,7 +285,7 @@ def tab_price() -> None:
         go = c2.form_submit_button("판정", use_container_width=True)
     if go and text.strip():
         with st.spinner(""):
-            r = api("POST", "/price", json={"text": text})
+            r = api("POST", "/price", json={"text": text, "user_id": user_id()})
         verdict(r["verdict"])
         if r.get("ladder"):
             show(ladder_chart(r["ladder"]))
@@ -313,6 +313,13 @@ def tab_news() -> None:
             notes(c["lines"])
 
 
+def user_id() -> str:
+    """구매 기록 주인. 주소의 ?u= 로 남겨 다시 열어도 같은 기록을 본다(로그인 없음)."""
+    if "u" not in st.query_params:
+        st.query_params["u"] = uuid.uuid4().hex[:12]
+    return st.query_params["u"]
+
+
 def tab_ask() -> None:
     st.session_state.setdefault("session_id", uuid.uuid4().hex)
     st.session_state.setdefault("chat", [])
@@ -327,7 +334,8 @@ def tab_ask() -> None:
         with st.chat_message("user", avatar=icons["user"]):
             st.markdown(q)
         with st.chat_message("assistant", avatar=icons["assistant"]), st.spinner(""):
-            r = api("POST", "/ask", json={"question": q, "session_id": st.session_state.session_id})
+            r = api("POST", "/ask", json={"question": q, "session_id": st.session_state.session_id,
+                                          "user_id": user_id()})
             st.markdown(r["answer"])
             st.caption(" → ".join(r["trace"]))
         st.session_state.chat.append(("assistant", r["answer"], r["trace"]))

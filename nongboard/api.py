@@ -14,11 +14,13 @@ from pydantic import BaseModel, Field
 
 class TextIn(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
+    user_id: str = Field(default="default", max_length=100)  # 구매 기록 주인
 
 
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
-    session_id: str = Field(default="default", max_length=100)
+    session_id: str = Field(default="default", max_length=100)  # 대화
+    user_id: str | None = Field(default=None, max_length=100)   # 구매 기록 주인. 없으면 session_id
 
 
 def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable | None = None,
@@ -63,7 +65,8 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
     def post_price(body: TextIn) -> dict:
         from . import auction, kamis, pricecheck
         p = pricecheck.extract(_llm(), body.text)
-        r = pricecheck.judge(p, kamis.baseline(p.item), auction.summarize(auction.fetch(p.item), p.item), _memory())
+        r = pricecheck.judge(p, kamis.baseline(p.item), auction.summarize(auction.fetch(p.item), p.item),
+                             _memory().for_user(body.user_id))
         return {"verdict": r.verdict, "lines": r.lines, "ladder": r.ladder, "purchase": asdict(p)}
 
     @app.post("/news")
@@ -78,7 +81,7 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
     @app.post("/ask")
     def post_ask(body: AskIn) -> dict:
         from .agent import graph
-        out = graph.ask(_graph(), body.question, thread_id=body.session_id)
+        out = graph.ask(_graph(), body.question, thread_id=body.session_id, user_id=body.user_id)
         return {"answer": out["messages"][-1].text, "trace": out["trace"], "intent": out.get("intent")}
 
     return app
