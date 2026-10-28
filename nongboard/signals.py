@@ -79,7 +79,10 @@ def states(today: dict, d: dt.date, days: dict[str, dict]) -> tuple[list[State],
     groups = normal.comparable_days(days, d)
     out = []
     vol = normal.compare(groups, "반입량", today["kg"] / 1000, lambda x: x["kg"] / 1000)
-    out.append(State("volume", "반입량", _level(vol), _number(vol, "톤")))
+    unit = "톤"
+    if max(vol.today, vol.normal or 0) < 10:  # 마늘·건고추처럼 가락 경매 물량이 적은 품목은 톤으로 쓰면 0 이 된다
+        vol, unit = normal.compare(groups, "반입량", today["kg"], lambda x: x["kg"]), "kg"
+    out.append(State("volume", "반입량", _level(vol), _number(vol, unit)))
     prc = normal.compare(groups, "물량가중 단가", normal.price(today), normal.price)
     out.append(State("price", "물량가중 단가", _level(prc), _number(prc, "원/kg")))
     main = _top(today["variety"])

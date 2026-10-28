@@ -112,7 +112,9 @@ docker compose up -d --build    # 화면 http://localhost:8501 · API http://127
 - 평년: 연도별 평균 5개에서 최고·최저를 뺀 3개 평균 (KAMIS 평년과 같은 방식)
 - 상태: 같은 시기 분포의 하위 5% 밖이면 「낮음」, 상위 5% 밖이면 「높음」
 - 알림: 최근 3영업일에 없던 상태가 나타난 날만 (2024~2025 적용 시 영업일의 15~18%)
-- 일별 기준 패널: 처음 한 번 `python3 scripts/build_daily_panel.py --all <katOrigin 원천 루트>` → `data/panel/<품목>_110001_daily.json.gz`, 그 뒤로는 `python3 scripts/update_panels.py`(매일)
+- 일별 기준 패널 `data/panel/<품목>_110001_daily.json.gz`: 매일 `python3 scripts/update_panels.py` 가 ① 있는 패널은 최근 2주를 다시 받아 덮어쓰고 ② 없는 품목은 2021년부터 주 단위로 이어 받는다
+  - 공공데이터포털 하루 호출 한도(응답 429, 코드 22)에 걸리면 받은 데까지 `*.partial.json.gz` 에 남기고 다음 날 이어서. 오늘까지 다 차야 정식 패널이 되고, 그 전엔 그 품목의 평소 범위·알림을 켜지 않는다(몇 년치로는 「평소」가 아니다)
+  - 받아 둔 원천 파일이 있으면 `python3 scripts/build_daily_panel.py --all <katOrigin 원천 루트>` 로 한 번에 만들거나 이어 받기 출발점을 깔아 둔다
 - 알림 빈도 측정: `python3 scripts/backtest_signals.py 배추 2025-01-01 2025-12-31`
 
 ## 테스트

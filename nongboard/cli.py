@@ -26,7 +26,7 @@ def simple_mean_note(s: auction.Summary) -> str:
 def render_auction(s: auction.Summary) -> list[str]:
     L = [
         f"[어젯밤 경매] {s.item} · {s.market} · 낙찰 {s.first_bid} ~ {s.last_bid} (최신 반영 {s.latest_update})",
-        f"  {s.count:,}건 · 물량 {s.kg / 1000:,.1f}톤",
+        f"  {s.count:,}건 · 물량 " + (f"{s.kg / 1000:,.1f}톤" if s.kg >= 1000 else f"{s.kg:,.0f}kg"),
         f"  물량가중 단가  {_won(s.weighted_price)}   ← 실제 시세",
         f"  건수 단순평균  {_won(s.simple_mean_price)}   ← {simple_mean_note(s)}",
         "",

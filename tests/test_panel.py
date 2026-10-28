@@ -57,3 +57,29 @@ def test_update_catches_up_from_last_day():
     asked = []
     panel.update("배추", today=dt.date(2026, 10, 28), fetch=lambda i, a, b, m: asked.append((a, b)) or [])
     assert asked[0][0] == dt.date(2026, 9, 2) and asked[-1][1] == dt.date(2026, 10, 28)
+
+
+def test_backfill_stops_on_quota_and_resumes(monkeypatch):
+    import urllib.error
+    monkeypatch.setattr(panel, "START", dt.date(2026, 9, 7))
+    monkeypatch.setattr(panel, "SAVE_EVERY", 1)
+    today = dt.date(2026, 10, 4)
+    calls = []
+
+    def fetch(item, a, b, market):
+        calls.append(a)
+        if len(calls) == 3:  # 세 번째 주에서 한도
+            raise urllib.error.HTTPError("u", 429, "LIMITED", {}, None)
+        # 일요일 밤 낙찰분은 다음 주 월요일 정산이라 두 주에 걸쳐 나뉘어 온다
+        return [row(b.isoformat(), b.isoformat()), row((a - dt.timedelta(days=1)).isoformat(), a.isoformat(), kg=50)]
+
+    with pytest.raises(panel.QuotaExceeded):
+        panel.backfill("배추", today=today, fetch=fetch)
+    assert not normal.has_panel("배추") and panel.partial_path("배추").exists()  # 다 차기 전엔 정식 패널이 아니다
+
+    m = panel.backfill("배추", today=today, fetch=fetch)  # 다음 날 — 멈춘 주부터
+    assert calls[3] == calls[2] == dt.date(2026, 9, 21)
+    assert normal.has_panel("배추") and not panel.partial_path("배추").exists()
+    days = normal.load("배추")
+    assert days["2026-09-13"]["kg"] == 150  # 9/13 일요일분: 앞 주(100) + 다음 주 월요일 정산(50) 합침
+    assert m["last"] == "2026-10-04"
