@@ -1,4 +1,4 @@
-"""매일 정해진 시각(기본 06:30 KST)에 패널 갱신을 돌린다. 컨테이너 하나로 cron 대신 쓴다.
+"""매일 정해진 시각(기본 06:30 KST)에 패널 갱신과 브리핑 미리 받기를 돌린다. 컨테이너 하나로 cron 대신 쓴다.
 
 가락시장 밤 경매가 새벽에 끝나고 정산이 아침에 들어오므로 06:30 이 하루 한 번으로 충분하다.
   python3 scripts/scheduler.py            # 기다렸다가 매일
@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 KST = ZoneInfo("Asia/Seoul")
 AT = dt.time.fromisoformat(os.environ.get("UPDATE_AT", "06:30"))
-SCRIPT = Path(__file__).with_name("update_panels.py")
+SCRIPTS = [Path(__file__).with_name(n) for n in ("update_panels.py", "warm_briefs.py")]
 
 
 def next_run(now: dt.datetime) -> dt.datetime:
@@ -23,8 +23,9 @@ def next_run(now: dt.datetime) -> dt.datetime:
 
 
 def run_once() -> None:
-    print(f"[{dt.datetime.now(KST):%Y-%m-%d %H:%M}] 패널 갱신 시작", flush=True)
-    subprocess.run([sys.executable, str(SCRIPT)], check=False)
+    for script in SCRIPTS:  # 패널 갱신 → 전 품목 브리핑 미리 받기
+        print(f"[{dt.datetime.now(KST):%Y-%m-%d %H:%M}] {script.name} 시작", flush=True)
+        subprocess.run([sys.executable, str(script)], check=False)
 
 
 if __name__ == "__main__":

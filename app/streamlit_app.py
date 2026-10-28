@@ -146,8 +146,14 @@ def lot_chart(lots: list[dict], weighted: int, simple: int):
     rules = alt.Chart(marks).mark_rule(strokeWidth=1.6).encode(
         x="price:Q", color=alt.Color("c:N", scale=None),
         strokeDash=alt.StrokeDash("dash:N", scale=alt.Scale(domain=[0, 1], range=[[1, 0], [4, 3]]), legend=None))
-    text = alt.Chart(marks).mark_text(align="left", dx=5, fontSize=11, fontWeight="bold").encode(
-        x="price:Q", y=alt.value(8), text="label:N", color=alt.Color("c:N", scale=None))
+    # 두 선이 가까우면(사과·수박) 이름표가 겹친다 → 값이 작은 쪽은 선 왼쪽, 큰 쪽은 오른쪽에 붙인다
+    text = None
+    for i, row in marks.iterrows():
+        right = row["price"] >= marks["price"].max() and not (i == 1 and weighted == simple)
+        t = alt.Chart(marks.iloc[[i]]).mark_text(align="left" if right else "right", dx=5 if right else -5,
+                                                 fontSize=11, fontWeight="bold").encode(
+            x="price:Q", y=alt.value(8), text="label:N", color=alt.Color("c:N", scale=None))
+        text = t if text is None else text + t
     return styled(dots + rules + text, 360)
 
 
