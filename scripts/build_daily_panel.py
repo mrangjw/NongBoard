@@ -12,6 +12,7 @@
 """
 import datetime as dt
 import glob
+import gzip
 import json
 import sys
 from collections import defaultdict
@@ -78,8 +79,9 @@ def build(src: str, item: str, market: str) -> dict:
 def write(src: str, item: str, market: str) -> None:
     panel = build(src, item, market)
     OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / f"{item}_{market}_daily.json"
-    path.write_text(json.dumps(panel, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    path = OUT / f"{item}_{market}_daily.json.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(panel, f, ensure_ascii=False, separators=(",", ":"))
     m = panel["meta"]
     print(f"{item}: {m['days']}일 {m['first']}~{m['last']} → {path.name} ({path.stat().st_size / 1e6:.1f}MB)")
 

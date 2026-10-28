@@ -7,6 +7,7 @@
 월요일 장을 위한 큰 경매다(378톤, 2023~ 실측). 요일을 섞으면 평소 범위가 넓어져 신호가 묻힌다.
 """
 import datetime as dt
+import gzip
 import json
 import statistics
 from dataclasses import dataclass
@@ -21,10 +22,19 @@ WINDOW_DAYS = 21
 OPEN_DAY_RATIO = 0.2  # 같은 창 중앙값의 20% 미만인 날은 경매가 안 열린 날의 잔여분으로 본다
 
 
+def panel_path(item: str, market: str = "110001") -> Path:
+    return PANEL_DIR / f"{catalog.canonical(item)}_{market}_daily.json.gz"
+
+
+def has_panel(item: str, market: str = "110001") -> bool:
+    return panel_path(item, market).exists()
+
+
 @lru_cache
 def load(item: str, market: str = "110001") -> dict[str, dict]:
-    path = PANEL_DIR / f"{catalog.canonical(item)}_{market}_daily.json"
-    return json.loads(Path(path).read_text(encoding="utf-8"))["days"]
+    """패널이 없으면 FileNotFoundError — 부르는 쪽이 「평소 범위 없음」으로 처리한다."""
+    with gzip.open(panel_path(item, market), "rt", encoding="utf-8") as f:
+        return json.load(f)["days"]
 
 
 def _same_day(d: dt.date, year: int) -> dt.date:

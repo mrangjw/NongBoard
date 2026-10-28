@@ -51,7 +51,7 @@ def create_app(brief: Callable[[str], dict] | None = None, llm_factory: Callable
     @app.get("/items")
     def items() -> dict:
         from . import kamis, normal
-        return {"items": [{"name": i, "panel": (normal.PANEL_DIR / f"{i}_110001_daily.json").exists()}
+        return {"items": [{"name": i, "panel": normal.has_panel(i)}
                           for i in kamis.ITEMS]}
 
     @app.get("/brief/{item}")
