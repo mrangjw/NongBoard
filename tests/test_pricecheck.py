@@ -119,7 +119,7 @@ def test_result_carries_ladder_on_same_unit_axis(base, night):
 
 def test_heads_ladder_uses_retail_only(base, night):
     r = pricecheck.judge(purchase(unit="포기", unit_kg=None, total_price=10000, quantity=2), base, night)
-    assert r.ladder["unit"] == "원/1포기"
+    assert r.ladder["unit"] == "원/포기"
     assert r.ladder["mine"]["value"] == 5000
     assert all("경락" not in p["label"] for p in r.ladder["points"])
 
@@ -136,7 +136,7 @@ def test_radish_piece_compared_with_retail_piece():
     b = retail_base("고랭지", "1개", 2500)
     r = pricecheck.judge(purchase(item="무", unit="개", unit_kg=None, total_price=3000, channel="마트"), b, None)
     assert r.verdict == "KAMIS 소매 범위보다 20% 비쌈"
-    assert r.ladder["unit"] == "원/1개" and r.ladder["mine"]["value"] == 3000
+    assert r.ladder["unit"] == "원/개" and r.ladder["mine"]["value"] == 3000
 
 
 def test_piece_unit_mismatch_is_not_compared():
@@ -171,3 +171,48 @@ def test_range_uses_min_max_when_kamis_ranks_are_inverted():
     b = retail_base("고랭지", "1개", 2217, 2240)  # 상품 < 중품 으로 공시된 날
     r = pricecheck.judge(purchase(item="무", unit="개", unit_kg=None, total_price=2230), b, None)
     assert r.verdict == "KAMIS 소매 범위 안"
+
+
+def test_bundle_retail_unit_is_split_per_piece():
+    # KAMIS 사과 소매는 10개 단위다 — 1개 값으로 나눠 비교한다
+    b = retail_base("후지", "10개", 30000, 25000)
+    r = pricecheck.judge(purchase(item="사과", unit="개", unit_kg=None, quantity=5, total_price=17500, channel="마트"),
+                         b, None)
+    assert r.verdict == "KAMIS 소매 범위보다 17% 비쌈"
+    assert r.ladder["unit"] == "원/개" and r.ladder["range"] == {"low": 2500, "high": 3000,
+                                                               "label": "KAMIS 소매 중품~상품 · 후지"}
+
+
+def test_alias_item_becomes_catalog_item_and_variety_hint():
+    p = purchase(item="샤인머스캣", unit="kg", unit_kg=None, total_price=15000, quantity=2)
+    assert p.item == "포도" and p.variety == "샤인머스캣"
+    assert purchase(item="참다래").item == "키위"
+
+
+def test_non_kg_wholesale_is_left_out_of_kg_compare():
+    # 수박 도매는 「1개」 규격이라 kg 으로 산 값과 비교하지 않는다
+    whole = [entry("수박", "상품", "1개", 20000, None)]
+    b = kamis.Baseline(dt.date(2026, 10, 26), whole, [])
+    r = pricecheck.judge(purchase(item="수박", unit="kg", unit_kg=None, total_price=3000), b, None)
+    assert r.verdict == "비교 불가"
+    assert not any("0 ~ 0" in line for line in r.lines)
+
+
+def test_pieces_per_box_compared_per_piece():
+    # 애호박 20개 한 박스 → 개당 값으로 KAMIS 소매 「1개」와 비교
+    b = retail_base("애호박", "1개", 1500, 1200)
+    p = purchase(item="애호박", unit="박스", unit_kg=None, heads_per_unit=20, piece_word="개", total_price=28000)
+    assert p.item == "호박" and p.piece == "개" and p.per_piece == 1400
+    assert pricecheck.judge(p, b, None).verdict == "KAMIS 소매 범위 안"
+
+
+def test_business_piece_purchase_uses_piece_wholesale():
+    # 애호박은 KAMIS 도매도 「20개」 단위 — 거래처에서 박스로 샀으면 도매 개당과 비교
+    whole = [entry("애호박", "상품", "20개", 24000), entry("애호박", "중품", "20개", 20000)]
+    b = kamis.Baseline(dt.date(2026, 10, 27), whole, [entry("애호박", "상품", "1개", 1500)])
+    p = purchase(item="애호박", unit="박스", unit_kg=None, heads_per_unit=20, piece_word="개", total_price=28000)
+    r = pricecheck.judge(p, b, None)
+    assert r.verdict == "KAMIS 도매 범위보다 17% 비쌈"
+    assert {"label": "KAMIS 도매 · 애호박", "value": 1200} in r.ladder["points"]
+    shop = purchase(item="애호박", unit="개", unit_kg=None, quantity=1, total_price=1400, channel="마트")
+    assert pricecheck.judge(shop, b, None).verdict == "KAMIS 소매 범위보다 7% 쌈"

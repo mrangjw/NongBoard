@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from . import config
+from . import catalog, config
 
 PANEL_DIR = config.ROOT / "data" / "panel"
 YEARS = 5
@@ -23,7 +23,7 @@ OPEN_DAY_RATIO = 0.2  # 같은 창 중앙값의 20% 미만인 날은 경매가 �
 
 @lru_cache
 def load(item: str, market: str = "110001") -> dict[str, dict]:
-    path = PANEL_DIR / f"{item}_{market}_daily.json"
+    path = PANEL_DIR / f"{catalog.canonical(item)}_{market}_daily.json"
     return json.loads(Path(path).read_text(encoding="utf-8"))["days"]
 
 

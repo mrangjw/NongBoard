@@ -17,14 +17,14 @@ import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import config, http
+from . import catalog, config, http
 
 BASE = "https://www.kamis.or.kr/service/price/xml.do"
 CACHE = config.ROOT / "data" / "cache" / "kamis"
 WHOLESALE, RETAIL = "02", "01"
-ITEMS = ["배추", "무", "양파", "대파", "양배추", "당근"]  # 경매·KAMIS 양쪽에 있는 품목
-CATEGORY = {item: "200" for item in ITEMS}
-KAMIS_NAME = {"대파": "파"}  # 경매 품목명 → KAMIS 품목명
+ITEMS = catalog.NAMES
+PIECE_WORDS = ("포기", "개", "통", "단", "송이")
+FOREIGN = ("수입", "중국", "인도", "페루", "호주", "미국")  # 국산 경매와 비교하므로 국산 품종을 먼저 고른다
 LABELS = ("당일", "1일전", "1주일전", "2주일전", "1개월전", "1년전", "평년")
 MOVING_AVG = {"1개월전", "1년전", "평년"}
 
@@ -41,6 +41,14 @@ def unit_kg(unit: str) -> float | None:
         return None
     v = float(m.group(1))
     return v if m.group(2).lower() == "kg" else v / 1000
+
+
+def unit_pieces(unit: str) -> tuple[float, str] | None:
+    """'10개' → (10, '개'), '1포기' → (1, '포기'). 무게 단위('10kg(그물망 3포기)')면 None."""
+    if unit_kg(unit) is not None:
+        return None
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)?\s*(포기|개|통|단|송이)\s*", unit or "")
+    return (float(m.group(1) or 1), m.group(2)) if m else None
 
 
 def _fetch(regday: dt.date, cls: str, category: str, use_cache: bool = True) -> list[dict]:
@@ -85,13 +93,30 @@ class Entry:
         return p / self.unit_kg if p is not None and self.unit_kg else None
 
     @property
+    def piece(self) -> str | None:
+        """낱개 단위 이름(포기·개…). 무게 단위면 None."""
+        hit = unit_pieces(self.unit)
+        return "포기" if hit and hit[1] == "통" else hit[1] if hit else None
+
+    @property
+    def unit_pieces_n(self) -> float:
+        hit = unit_pieces(self.unit)
+        return hit[0] if hit else 1
+
+    def per_piece(self, label: str) -> float | None:
+        """낱개 하나 값. KAMIS 소매 '10개' 단위는 10으로 나눈다."""
+        p, hit = self.prices.get(label), unit_pieces(self.unit)
+        return p / hit[0] if p is not None and hit else None
+
+    @property
     def today_equals_prev(self) -> bool:
         return self.prices.get("당일") is not None and self.prices.get("당일") == self.prices.get("1일전")
 
 
 def parse(rows: list[dict], item: str) -> list[Entry]:
     out = []
-    name = KAMIS_NAME.get(item, item)
+    item = catalog.canonical(item)
+    name = catalog.get(item).kamis_name
     for r in rows:
         if r.get("item_name") != name:
             continue
@@ -127,7 +152,8 @@ def select(entries: list[Entry], hint: str | None) -> list[Entry]:
     if not entries:
         return []
     kinds = list(dict.fromkeys(e.kind for e in entries))
-    chosen = next((k for k in kinds if kind_matches(k, hint)), kinds[0])
+    domestic = [k for k in kinds if not any(f in k for f in FOREIGN)] or kinds
+    chosen = next((k for k in domestic if kind_matches(k, hint)), domestic[0])
     return [e for e in entries if e.kind == chosen]
 
 
@@ -144,7 +170,7 @@ class Baseline:
 
 def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: float = 0.3) -> Baseline | None:
     """가장 최근에 가격이 있는 날의 도매·소매 기준선."""
-    category = CATEGORY.get(item, "200")
+    category = catalog.get(item).category
     day = today or dt.date.today()
     for _ in range(lookback):
         wholesale = parse(_fetch(day, WHOLESALE, category), item)

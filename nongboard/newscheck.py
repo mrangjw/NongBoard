@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import datetime as dt
 
-from . import auction, kamis, ladder, normal
+from . import auction, catalog, kamis, ladder, normal
 from .llm import LLM
 
 STAGES = ["소매", "도매", "경락", "산지", "물가지수", "불명"]
@@ -84,7 +84,7 @@ def resolve_stage(c: Claim) -> Claim:
 
 
 def base_item(item: str) -> str:
-    return item.split()[0] if item else item
+    return catalog.canonical(item) if item else item
 
 
 @dataclass
@@ -128,20 +128,26 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     out.lines.append(f"  → 단계 {stage} · 가격 {c.price:,.0f}원/{c.unit or '?'}" if c.price is not None
                      else f"  → 단계 {stage} · 가격 없음")
 
-    hint = night.main_variety.name if night and night.main_variety else None
+    hint = catalog.variety_hint(c.item) or (night.main_variety.name if night and night.main_variety else None)
     retail = kamis.top(kamis.select(base.retail, hint)) if base else None
     wholesale = kamis.top(kamis.select(base.wholesale, hint)) if base else None
     kg = _unit_scale(c.unit)
 
     if c.price is not None:
         if c.stage == "소매" and retail:
-            if retail.unit_kg is None and kg is None:
-                v, note = _verdict(c.price, retail.prices["당일"])
-                out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.prices['당일']:,}원/{retail.unit} · {note}")
+            claim_piece = kamis.unit_pieces(c.unit or "")
+            if retail.piece and claim_piece and (claim_piece[1] == retail.piece
+                                                 or {claim_piece[1], retail.piece} == {"통", "포기"}):
+                v, note = _verdict(c.price / claim_piece[0], retail.per_piece("당일"))
+                out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.per_piece('당일'):,.0f}원/{retail.piece} · {note}")
+                out.verdict = v
+            elif retail.unit_kg and kg:
+                v, note = _verdict(c.price / kg, retail.per_kg("당일"))
+                out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.per_kg('당일'):,.0f}원/kg · 기사 {c.price / kg:,.0f}원/kg · {note}")
                 out.verdict = v
             else:
                 out.lines.append(f"  KAMIS 소매 단위({retail.unit})와 기사 단위({c.unit})가 달라 직접 비교 불가")
-        elif c.stage == "도매" and wholesale and kg:
+        elif c.stage == "도매" and wholesale and wholesale.unit_kg and kg:
             v, note = _verdict(c.price / kg, wholesale.per_kg("당일"))
             out.lines.append(f"  KAMIS 도매(중도매인 판매가) {wholesale.kind} {wholesale.per_kg('당일'):,.0f}원/kg"
                              f" · 기사 {c.price / kg:,.0f}원/kg · {note}")
@@ -175,7 +181,7 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     if retail:
         out.lines.append(f"    소매  {retail.prices['당일']:,}원/{retail.unit} {_vs(retail.prices['당일'], retail.prices['평년'])}"
                          f" ({retail.kind})")
-    if wholesale:
+    if wholesale and wholesale.unit_kg:
         out.lines.append(f"    도매  {wholesale.per_kg('당일'):,.0f}원/kg {_vs(wholesale.prices['당일'], wholesale.prices['평년'])}"
                          f" ({wholesale.kind}, 중도매인 판매가)")
     if night:
@@ -188,8 +194,8 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
         out.lines.append("  ⚠️ 기사가 단계를 밝히지 않아 단위로 추정했다")
     if c.price is not None and kg and c.stage in ("도매", "경락"):
         out.ladder = ladder.mark(ladder.kg(base, night, hint), c.price / kg, "기사")
-    elif c.price is not None and kg is None and c.stage == "소매":
-        out.ladder = ladder.mark(ladder.head(base, hint), c.price, "기사")
+    elif c.price is not None and kg is None and c.stage == "소매" and (cp := kamis.unit_pieces(c.unit or "")):
+        out.ladder = ladder.mark(ladder.head(base, hint, "포기" if cp[1] == "통" else cp[1]), c.price / cp[0], "기사")
     return out
 
 

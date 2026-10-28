@@ -30,7 +30,7 @@ ROUTE_SCHEMA = {
         "intent": {"type": "string", "enum": INTENTS,
                    "description": "brief=어젯밤 시세·평소와 다른지 / price=내가 산 값이 비싼지 / "
                                   "news=기사·뉴스 속 가격 확인 / knowledge=용어·개념·서비스 설명, 그 밖의 질문"},
-        "item": {"type": "string", "description": "품목 기본명. 질문과 직전 대화에 없으면 배추"},
+        "item": {"type": "string", "description": "품목 이름. 질문에 적힌 그대로(예: 애호박, 샤인머스켓). 질문과 직전 대화에 없으면 배추"},
     },
     "required": ["intent", "item"],
     "additionalProperties": False,

@@ -6,7 +6,7 @@
   - trd_clcln_ymd 는 정산일이라 「오늘」로 조회하면 어젯밤 낙찰분이 온다.
     리포트 기준은 낙찰 시각 scsbd_dt 다.
   - 31일만 보존된다.
-  - 건수 단순평균은 소량 거래(단가가 몇 배 높다)에 끌려 올라간다. 시세는 물량가중이다.
+  - 건수 단순평균은 소량 거래에 끌린다(배추는 소량이 비싸 위로, 사과·오이는 소량이 싸서 아래로). 시세는 물량가중이다.
 """
 import datetime as dt
 import json
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from . import config, http, regions
+from . import catalog, config, http, regions
 
 BASE = "https://apis.data.go.kr/B552845/katRealTime2/trades2"
 PAGE = 1000
@@ -51,6 +51,7 @@ SETTLED_AFTER = 2  # 정산일이 이 일수보다 지나면 결과가 바뀌지
 
 def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[dict]:
     """정산일 하루치 전건. 지난 정산일은 로컬에 저장해 다시 받지 않는다."""
+    item = catalog.canonical(item)
     path = CACHE / f"{item}_{market}_{settled}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
@@ -62,7 +63,7 @@ def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[d
 
 
 def _fetch_settled(item: str, settled: dt.date, market: str) -> list[dict]:
-    conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
+    conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": catalog.get(item).auction_name}
     total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
     rows: list[dict] = []
     for pg in range(1, (total - 1) // PAGE + 2 if total else 1):
@@ -160,6 +161,7 @@ def summarize(rows: list[dict], item: str, market_name: str = "서울가락") ->
     dom = [r for r in sold if is_domestic(r)]
     if not dom:
         return None
+    item = catalog.canonical(item)
     bids = sorted(r["scsbd_dt"] for r in dom)
     total = _group(item, dom)
     by_size = {g.name: g for g in _grouped(dom, lambda r: _size_bin(kg(r)))}

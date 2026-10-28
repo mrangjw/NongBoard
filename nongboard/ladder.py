@@ -28,16 +28,21 @@ def kg(base: kamis.Baseline | None, night: auction.Summary | None, hint: str | N
     return {"unit": "원/kg", "range": rng, "points": points, "mine": None}
 
 
-def head(base: kamis.Baseline | None, hint: str | None) -> dict:
+def head(base: kamis.Baseline | None, hint: str | None, piece: str | None = None) -> dict:
+    """낱개 축. KAMIS 소매 '10개' 단위는 개당으로 나눠 놓는다."""
     points, rng = [], None
-    if base:
-        retail = kamis.select(base.retail, hint)
-        r = _range(retail, lambda e: e.prices.get("당일"))
+    retail = [e for e in kamis.select(base.retail, hint) if e.piece and (piece is None or e.piece == piece)] \
+        if base else []
+    if retail:
+        r = _range(retail, lambda e: e.per_piece("당일"))
         if r and r["low"] != r["high"]:
             rng = r | {"label": f"KAMIS 소매 중품~상품 · {retail[0].kind}"}
         elif r:
             points.append({"label": f"KAMIS 소매 · {retail[0].kind}", "value": r["low"]})
-    unit = kamis.select(base.retail, hint)[0].unit if base and base.retail else "포기"
+    unit = piece or (retail[0].piece if retail else "포기")
+    whole = [e for e in kamis.select(base.wholesale, hint) if e.piece == unit] if base else []
+    if top := kamis.top(whole):  # 애호박 20개처럼 도매도 낱개로 공시되면 같은 축에 놓는다
+        points.append({"label": f"KAMIS 도매 · {top.kind}", "value": round(top.per_piece("당일"))})
     return {"unit": f"원/{unit}", "range": rng, "points": points, "mine": None}
 
 

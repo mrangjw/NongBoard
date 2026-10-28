@@ -77,10 +77,14 @@ def build(s: auction.Summary | None, rows: list[dict], b: kamis.Baseline | None,
                         "retail": [_entry(e) for e in b.retail]}
         retail = kamis.top(kamis.select(b.retail, hint))
         wholesale = kamis.top(kamis.select(b.wholesale, hint))
+        if wholesale and not wholesale.unit_kg:  # 수박 1개·오이 50개처럼 무게 없는 도매 규격
+            out["stages"].append({"stage": "도매", "value": wholesale.prices["당일"], "unit": f"원/{wholesale.unit}",
+                                  "vs_normal": _vs(wholesale.prices["당일"], wholesale.prices["평년"]),
+                                  "kind": wholesale.kind})
         if retail:
             out["stages"].append({"stage": "소매", "value": retail.prices["당일"], "unit": f"원/{retail.unit}",
                                   "vs_normal": _vs(retail.prices["당일"], retail.prices["평년"]), "kind": retail.kind})
-        if wholesale:
+        if wholesale and wholesale.unit_kg:
             out["stages"].append({"stage": "도매", "value": round(wholesale.per_kg("당일")), "unit": "원/kg",
                                   "vs_normal": _vs(wholesale.prices["당일"], wholesale.prices["평년"]),
                                   "kind": wholesale.kind})
