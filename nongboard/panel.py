@@ -80,7 +80,7 @@ def write(item: str, days: dict, market: str = "110001", **extra) -> dict:
     m = meta(catalog.canonical(item), market, days, **extra)
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump({"meta": m, "days": dict(sorted(days.items()))}, f, ensure_ascii=False, separators=(",", ":"))
-    normal.load.cache_clear()
+    normal.clear_cache()
     return m
 
 

@@ -14,9 +14,9 @@ def row(bid, settled, kg=100, price=1000, **kw):
 @pytest.fixture(autouse=True)
 def tmp_panel(tmp_path, monkeypatch):
     monkeypatch.setattr(normal, "PANEL_DIR", tmp_path)
-    normal.load.cache_clear()
+    normal.clear_cache()
     yield
-    normal.load.cache_clear()
+    normal.clear_cache()
 
 
 def test_fold_rules():

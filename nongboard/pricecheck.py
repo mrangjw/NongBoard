@@ -5,7 +5,7 @@
 그래서 망·kg 으로 샀으면 도매·경락과, 낱개(포기·개 등)로 샀으면 같은 낱개 단위의 소매와만 비교한다.
 KAMIS 소매 단위는 품목마다 다르다(배추·양배추 1포기, 무 1개, 양파·대파·당근 1kg, 2026-10-26).
 kg 소매가 있는 품목을 마트·시장에서 kg 으로 샀으면 소매를 판정 기준으로 쓴다.
-판정 기준은 KAMIS 가 주는 중품~상품 가격 범위다.
+판정 기준은 KAMIS 가 주는 중품~상품 가격 범위다(감귤 M과·S과처럼 등급 이름이 다르면 공시된 등급 전부).
 """
 import datetime as dt
 import re
@@ -113,8 +113,10 @@ def extract(llm: LLM, text: str) -> Purchase:
 
 
 def _range(entries: list[kamis.Entry], value) -> tuple[float | None, float | None]:
-    """중품·상품 값의 (작은 값, 큰 값). KAMIS 가 상품을 중품보다 낮게 공시하는 날도 있다(무 소매 2026-10-26)."""
-    vals = [v for e in entries if e.rank in ("중품", "상품") and (v := value(e)) is not None]
+    """중품·상품 값의 (작은 값, 큰 값). KAMIS 가 상품을 중품보다 낮게 공시하는 날도 있다(무 소매 2026-10-26).
+    감귤처럼 등급을 M과·S과로 공시하는 품목은 상품·중품이 없으니 공시된 등급 전부로 범위를 잡는다."""
+    graded = [e for e in entries if e.rank in ("중품", "상품")] or entries
+    vals = [v for e in graded if (v := value(e)) is not None]
     return (min(vals), max(vals)) if vals else (None, None)
 
 
@@ -151,7 +153,7 @@ def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | Non
             low, high = _range(wholesale, lambda e: e.per_kg("당일"))
             r.verdict = position(mine, low, high, "KAMIS 도매")
             kind = wholesale[0].kind
-            r.lines.append(f"  KAMIS 도매(중도매인 판매가, {kind}) {low or 0:,.0f} ~ {high or 0:,.0f}원/kg (중품·상품)")
+            r.lines.append(f"  KAMIS 도매(중도매인 판매가, {kind}) {low or 0:,.0f} ~ {high or 0:,.0f}원/kg ({kamis.rank_span(wholesale)})")
         if night:
             r.lines.append(f"  어젯밤 경락가(물량가중) {night.weighted_price:,.0f}원/kg — 산 값은 {mine / night.weighted_price:.1f}배"
                            " (경매는 중도매인이 사는 값이라 거래처 가격의 바닥선)")

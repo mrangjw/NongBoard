@@ -1,0 +1,38 @@
+# docker compose up -d   → 화면 http://localhost:8501 · API http://localhost:8000/docs
+# 키는 .env (DATA_GO_KR_KEY, KAMIS_CERT_KEY, KAMIS_CERT_ID, ANTHROPIC_API_KEY)
+services:
+  api:
+    build: .
+    image: nongboard
+    env_file: .env
+    volumes: [data:/app/data]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  ui:
+    image: nongboard
+    pull_policy: never
+    command: ["streamlit", "run", "app/streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      API_URL: http://api:8000
+    volumes: [data:/app/data]
+    ports: ["8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+  updater:
+    image: nongboard
+    pull_policy: never
+    command: ["python", "scripts/scheduler.py", "--now"]
+    env_file: .env
+    volumes: [data:/app/data]
+    restart: unless-stopped
+
+volumes:
+  data:

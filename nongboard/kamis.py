@@ -157,6 +157,14 @@ def select(entries: list[Entry], hint: str | None) -> list[Entry]:
     return [e for e in entries if e.kind == chosen]
 
 
+def rank_span(entries: list[Entry]) -> str:
+    """범위 이름. 보통 「중품~상품」, 감귤처럼 다른 등급 이름이면 그 이름들."""
+    ranks = list(dict.fromkeys(e.rank for e in entries))
+    if {"중품", "상품"} & set(ranks):
+        return "중품~상품"
+    return "~".join(reversed(ranks)) if ranks else ""
+
+
 def top(entries: list[Entry]) -> Entry | None:
     return next((e for e in entries if e.rank == "상품"), entries[0] if entries else None)
 

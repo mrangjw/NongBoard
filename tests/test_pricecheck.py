@@ -216,3 +216,15 @@ def test_business_piece_purchase_uses_piece_wholesale():
     assert {"label": "KAMIS 도매 · 애호박", "value": 1200} in r.ladder["points"]
     shop = purchase(item="애호박", unit="개", unit_kg=None, quantity=1, total_price=1400, channel="마트")
     assert pricecheck.judge(shop, b, None).verdict == "KAMIS 소매 범위보다 7% 쌈"
+
+
+def test_other_grade_names_still_form_a_range():
+    # 감귤 소매는 상품·중품이 아니라 M과·S과로 공시된다
+    retail = [entry("노지", "M과", "10개", 3513), entry("노지", "S과", "10개", 2780)]
+    b = kamis.Baseline(dt.date(2026, 10, 27), [], retail)
+    p = purchase(item="귤", unit="개", unit_kg=None, quantity=10, total_price=6000, channel="마트")
+    assert p.variety is None
+    r = pricecheck.judge(p, b, None)
+    assert r.verdict == "KAMIS 소매 범위보다 71% 비쌈"
+    assert r.ladder["range"]["label"] == "KAMIS 소매 S과~M과 · 노지"
+    assert not any("품종이 달라" in line for line in r.lines)

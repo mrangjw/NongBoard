@@ -21,7 +21,7 @@ def kg(base: kamis.Baseline | None, night: auction.Summary | None, hint: str | N
     if base:
         wholesale = kamis.select(base.wholesale, hint)
         if r := _range(wholesale, lambda e: e.per_kg("당일")):
-            rng = r | {"label": f"KAMIS 도매 중품~상품 · {wholesale[0].kind}"}
+            rng = r | {"label": f"KAMIS 도매 {kamis.rank_span(wholesale)} · {wholesale[0].kind}"}
         retail_kg = [e for e in kamis.select(base.retail, hint) if e.unit_kg]
         if top := kamis.top(retail_kg):
             points.append({"label": "KAMIS 소매", "value": round(top.per_kg("당일"))})
@@ -36,7 +36,7 @@ def head(base: kamis.Baseline | None, hint: str | None, piece: str | None = None
     if retail:
         r = _range(retail, lambda e: e.per_piece("당일"))
         if r and r["low"] != r["high"]:
-            rng = r | {"label": f"KAMIS 소매 중품~상품 · {retail[0].kind}"}
+            rng = r | {"label": f"KAMIS 소매 {kamis.rank_span(retail)} · {retail[0].kind}"}
         elif r:
             points.append({"label": f"KAMIS 소매 · {retail[0].kind}", "value": r["low"]})
     unit = piece or (retail[0].piece if retail else "포기")

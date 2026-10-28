@@ -30,11 +30,21 @@ def has_panel(item: str, market: str = "110001") -> bool:
     return panel_path(item, market).exists()
 
 
-@lru_cache
 def load(item: str, market: str = "110001") -> dict[str, dict]:
-    """패널이 없으면 FileNotFoundError — 부르는 쪽이 「평소 범위 없음」으로 처리한다."""
-    with gzip.open(panel_path(item, market), "rt", encoding="utf-8") as f:
+    """패널이 없으면 FileNotFoundError — 부르는 쪽이 「평소 범위 없음」으로 처리한다.
+    매일 갱신이 파일을 바꾸면 수정 시각이 달라져 다시 읽는다(떠 있는 서버도 새 값을 본다)."""
+    path = panel_path(item, market)
+    return _read(path, path.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=64)
+def _read(path: Path, mtime_ns: int) -> dict[str, dict]:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
         return json.load(f)["days"]
+
+
+def clear_cache() -> None:
+    _read.cache_clear()
 
 
 def _same_day(d: dt.date, year: int) -> dt.date:

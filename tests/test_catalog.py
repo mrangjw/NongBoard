@@ -15,10 +15,11 @@ def test_variety_hint_only_for_variety_names():
     assert catalog.variety_hint("애호박") == "애호박"
     assert catalog.variety_hint("호박") is None
     assert catalog.variety_hint("참다래(키위)") is None
+    assert catalog.variety_hint("귤") is None           # 다른 이름일 뿐 품종이 아니다
 
 
 def test_catalog_names_are_unique():
-    names = [a for i in catalog.ITEMS for a in (i.name,) + i.aliases]
+    names = [a for i in catalog.ITEMS for a in (i.name,) + i.aliases + i.varieties]
     assert len(names) == len(set(names))
 
 
