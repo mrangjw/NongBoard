@@ -21,7 +21,7 @@ services:
     environment:
       API_URL: http://api:8000
     volumes: [data:/app/data]
-    ports: ["8501:8501"]
+    ports: ["${UI_PORT:-8501}:8501"]   # 서버에선 UI_PORT=80
     depends_on:
       api: {condition: service_healthy}
     restart: unless-stopped

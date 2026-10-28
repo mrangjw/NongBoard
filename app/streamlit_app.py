@@ -85,7 +85,12 @@ def backend() -> str:
 
 
 def api(method: str, path: str, **kw) -> dict:
+    if method != "GET":  # LLM 을 부르는 요청은 사용자 IP 별 하루 상한이 있다 — 실제 접속 IP 를 넘긴다
+        kw["headers"] = {"X-Client-IP": st.context.ip_address or "unknown"}
     r = httpx.request(method, f"{backend()}{path}", timeout=300, **kw)
+    if r.status_code == 429:
+        html(f'<div class="off">{r.json()["detail"]}</div>')
+        st.stop()
     r.raise_for_status()
     return r.json()
 
