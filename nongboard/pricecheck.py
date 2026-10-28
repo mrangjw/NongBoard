@@ -76,8 +76,8 @@ class Purchase:
         """낱개 단위 이름. 「3포기 한 망」처럼 망 안의 포기 수만 있으면 포기."""
         word = next((w for w in PIECES if w in self.unit), None)
         if word:
-            return unit_word(word)
-        return unit_word(self.piece_word or "포기") if self.heads_per_unit else None
+            return unit_word(word, self.item)
+        return unit_word(self.piece_word or "포기", self.item) if self.heads_per_unit else None
 
     @property
     def per_piece(self) -> float | None:
@@ -86,13 +86,10 @@ class Purchase:
         return self.per_unit / self.heads_per_unit if self.heads_per_unit else None
 
 
-SAME_PIECE = {"통": "포기"}  # 양배추·배추 「한 통」 = 「한 포기」
-
-
-def unit_word(unit: str) -> str:
-    """'1포기' → '포기', '1kg' → 'kg', '통' → '포기'"""
+def unit_word(unit: str, item: str | None = None) -> str:
+    """'1포기' → '포기', '1kg' → 'kg', '통' → 배추·양배추는 '포기', 수박·멜론·호박은 '개'"""
     word = re.sub(r"^[\d.]+\s*", "", unit or "")
-    return SAME_PIECE.get(word, word)
+    return catalog.whole_piece(item) if word == "통" else word
 
 
 @dataclass

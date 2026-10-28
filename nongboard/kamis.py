@@ -96,7 +96,7 @@ class Entry:
     def piece(self) -> str | None:
         """낱개 단위 이름(포기·개…). 무게 단위면 None."""
         hit = unit_pieces(self.unit)
-        return "포기" if hit and hit[1] == "통" else hit[1] if hit else None
+        return catalog.whole_piece(self.item) if hit and hit[1] == "통" else hit[1] if hit else None
 
     @property
     def unit_pieces_n(self) -> float:

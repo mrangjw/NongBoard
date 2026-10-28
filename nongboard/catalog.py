@@ -16,6 +16,7 @@ class Item:
     kamis: str = ""      # KAMIS item_name. 비면 name
     aliases: tuple[str, ...] = field(default=())    # 같은 품목의 다른 이름(귤 → 감귤)
     varieties: tuple[str, ...] = field(default=())  # 품종 이름 → 이 품목 + 품종 힌트(애호박 → 호박, 애호박)
+    whole: str = "개"  # 「한 통」이 가리키는 낱개 단위 — 배추·양배추는 포기, 수박·멜론·호박은 개
 
     @property
     def auction_name(self) -> str:
@@ -28,11 +29,11 @@ class Item:
 
 ITEMS: tuple[Item, ...] = (
     # 채소
-    Item("배추", "200", varieties=("고랭지배추", "가을배추", "김장배추", "월동배추", "봄배추")),
+    Item("배추", "200", whole="포기", varieties=("고랭지배추", "가을배추", "김장배추", "월동배추", "봄배추")),
     Item("무", "200", varieties=("가을무", "고랭지무", "월동무")),
     Item("양파", "200"),
     Item("대파", "200", kamis="파", aliases=("파",)),
-    Item("양배추", "200"),
+    Item("양배추", "200", whole="포기"),
     Item("당근", "200"),
     Item("가지", "200"),
     Item("건고추", "200", aliases=("고추(건)", "마른고추")),
@@ -102,6 +103,12 @@ def variety_hint(name: str | None) -> str | None:
         return None
     head = name.strip().split()[0]
     return head if head in hit.varieties else None
+
+
+def whole_piece(name: str | None) -> str:
+    """「통」을 그 품목의 낱개 단위로. 품목을 모르면 포기(예전 동작)."""
+    hit = find(name)
+    return hit.whole if hit else "포기"
 
 
 def get(name: str) -> Item:
