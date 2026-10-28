@@ -95,6 +95,11 @@ docker compose up -d --build    # 화면 http://localhost:8501 · API http://127
 - 세 컨테이너가 볼륨 하나(`/app/data`)를 같이 쓴다: 패널·구매 기록·대화 기록·캐시. 처음 뜰 때 이미지에 든 패널을 볼륨에 깔아 둔다
 - 대화 기록 SQLite 저장은 `requirements-deploy.txt`(플랫폼 고정 버전 위에 `langgraph-checkpoint-sqlite` 만 추가)
 
+## 배포 (AWS Lightsail)
+- 서버: Lightsail 서울 1GB(월 $7) · Ubuntu 24.04 · Docker · 스왑 2GB · 고정 IP · 열린 포트 22·80 (API 8000 은 서버 안에서만)
+- `DEPLOY_HOST=ubuntu@<서버 IP> DEPLOY_KEY=<키 파일> sh scripts/deploy.sh` — 소스를 보내 서버에서 빌드하고 다시 띄운다
+- 공개 서버라 LLM 을 쓰는 요청(/ask·/price·/news)은 IP 당 하루 30회, 전체 하루 300회로 막는다(`LIMIT_PER_IP`·`LIMIT_TOTAL`, KST 자정에 풀림). 브리핑은 제한 없음
+
 ## 가격 뉴스 확인
 - LLM(`claude-opus-5-5`)은 기사에 **적힌 것만** 뽑는다: 품목·가격·단위·단계를 가리키는 말·등락률과 기준
 - 단계 보정·단위 환산·대조·판정은 코드가 한다. LLM 은 숫자를 만들거나 판정하지 않는다
