@@ -52,3 +52,17 @@ def test_graph_is_built_once():
 def test_empty_text_rejected():
     assert client().post("/price", json={"text": ""}).status_code == 422
     assert client().post("/ask", json={"question": ""}).status_code == 422
+
+
+def test_brief_falls_back_to_last_good(tmp_path, monkeypatch):
+    from nongboard import briefing
+    monkeypatch.setattr(briefing, "LAST", tmp_path)
+    good = {"item": "배추", "night": {"weighted": 478}, "stages": []}
+    monkeypatch.setattr(briefing, "_fetch", lambda item: dict(good))
+    assert briefing.fetch("배추")["night"] == {"weighted": 478}
+
+    def down(item):
+        raise TimeoutError
+    monkeypatch.setattr(briefing, "_fetch", down)
+    out = briefing.fetch("배추")
+    assert out["night"] == {"weighted": 478} and out["stale"]["reason"] == "TimeoutError"

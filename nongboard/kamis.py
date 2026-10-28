@@ -173,10 +173,13 @@ def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: 
     category = catalog.get(item).category
     day = today or dt.date.today()
     for _ in range(lookback):
-        wholesale = parse(_fetch(day, WHOLESALE, category), item)
-        if wholesale:
-            time.sleep(pause)
-            return Baseline(day, wholesale, parse(_fetch(day, RETAIL, category), item))
+        try:
+            wholesale = parse(_fetch(day, WHOLESALE, category), item)
+            if wholesale:
+                time.sleep(pause)
+                return Baseline(day, wholesale, parse(_fetch(day, RETAIL, category), item))
+        except (OSError, ValueError):  # KAMIS 가 응답하지 않거나 HTML 을 주면 저장해 둔 전날 값으로 내려간다
+            pass
         day -= dt.timedelta(days=1)
         time.sleep(pause)
     return None

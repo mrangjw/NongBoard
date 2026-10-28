@@ -210,6 +210,8 @@ def show(chart) -> None:
 def tab_brief(item: str) -> None:
     with st.spinner(""):
         b = brief(item)
+    if stale := b.get("stale"):  # 조회 실패 — 마지막 브리핑을 보여준다
+        html(f'<div class="notes">{(stale.get("at") or "").replace("T", " ")} 기준</div>')
     n = b.get("night")
     if not n:
         html('<div class="off">어젯밤 경매 없음</div>')

@@ -1,8 +1,9 @@
 """브리핑을 JSON 으로 — API·화면이 쓴다. 숫자는 전부 기존 모듈이 계산한 값이다."""
 import datetime as dt
+import json
 from concurrent.futures import ThreadPoolExecutor
 
-from . import auction, kamis, ladder, normal, signals
+from . import auction, catalog, config, kamis, ladder, normal, signals
 
 
 def signal_report(s: auction.Summary, previous=auction.previous_sessions) -> signals.Report | None:
@@ -103,7 +104,28 @@ def build(s: auction.Summary | None, rows: list[dict], b: kamis.Baseline | None,
     return out
 
 
+LAST = config.ROOT / "data" / "cache" / "brief"
+
+
 def fetch(item: str) -> dict:
+    """브리핑. 경매·KAMIS 조회가 실패하면 마지막으로 성공한 브리핑을 돌려주고 stale 에 그 시각과 이유를 적는다."""
+    path = LAST / f"{catalog.canonical(item)}.json"
+    try:
+        out = _fetch(item)
+    except (OSError, ValueError) as e:  # 연결 실패·타임아웃·JSON 아닌 응답
+        if not path.exists():
+            raise
+        out = json.loads(path.read_text(encoding="utf-8"))
+        out["stale"] = {"at": out.get("fetched_at"), "reason": type(e).__name__}
+        return out
+    out["fetched_at"] = dt.datetime.now().isoformat(timespec="minutes")
+    if out["night"]:  # 경매 전 빈 결과로 마지막 브리핑을 덮지 않는다
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return out
+
+
+def _fetch(item: str) -> dict:
     # 경매 조회와 KAMIS 조회는 서로 기다릴 이유가 없어 동시에 돈다(대부분 네트워크 대기다)
     with ThreadPoolExecutor(max_workers=2) as pool:
         base = pool.submit(kamis.baseline, item)
