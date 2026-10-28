@@ -12,10 +12,17 @@
 
 가격 예측은 하지 않는다.
 
+**품목 40개** — KAMIS 도매에 있고 가락시장 국산 경매에도 있는 품목 (`nongboard/catalog.py`)
+- 채소 28: 배추·무·양파·대파·양배추·당근·가지·건고추·풋고추·홍고추·피망·파프리카·마늘·생강·오이·호박·토마토·방울토마토·수박·멜론·상추·시금치·깻잎·부추·미나리·얼갈이배추·열무·브로콜리
+- 식량 2: 감자·고구마 / 특용 4: 땅콩·느타리버섯·새송이버섯·팽이버섯 / 과일 6: 사과·배·감귤·단감·포도·키위
+- 뺀 것: 쌀 등 곡물(경매 없음), 콩·팥·참깨 등(경매 물량 미미), 바나나·망고 등(수입이라 국산 경매 없음)
+- 경매·KAMIS 이름이 다른 품목은 품목표가 잇는다(경매 「참다래(키위)」 = KAMIS 「키위」). 「애호박」「샤인머스켓」처럼 품종으로 말해도 품목과 품종을 알아듣는다
+
 로고의 사다리 칸은 유통 단계(경락·도매·소매), 빨간 칸은 내 값이 있는 단계다.
 
 ## 데이터
-- 공공데이터포털 aT 도매시장 실시간 경매정보 (`katRealTime2`)
+- 공공데이터포털 aT 도매시장 실시간 경매정보 (`katRealTime2`) — 어젯밤 경매
+- 공공데이터포털 aT 경매원천정보 (`katOrigin`, 2020-01~) — 일별 패널(평소 범위·이상 신호)
 - KAMIS Open API (도매·소매·평년 기준선)
 
 ## 문서
@@ -42,7 +49,7 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | 담당 에이전트 4개 | 역할별 시스템 프롬프트와 도구 묶음이 다른 ReAct 에이전트 (`langchain.agents.create_agent`) |
 | 도구 7개 | 어젯밤 경매 · KAMIS 기준선 · 이상 신호 · 구매 판정 · 구매 기록 · 뉴스 확인 · 지식 검색 |
 | 검증 | 답의 숫자가 이 대화의 도구 결과나 사용자 말에 있는지 코드로 대조, 전망 문장 차단 |
-| Memory | 대화는 LangGraph 체크포인터(thread_id), 구매 단가는 `PurchaseMemory` |
+| Memory | 대화는 LangGraph 체크포인터(thread_id, 서버는 SQLite), 구매 단가는 `PurchaseMemory`(SQLite, 사용자별) |
 | RAG | `nongboard/agent/knowledge/*.md` 를 소제목 단위로 잘라 FAISS 검색 |
 
 - 로컬은 Claude(`claude-opus-5-5`), AOAI 환경변수(`AOAI_ENDPOINT` 등)가 있으면 Azure OpenAI 로 자동 전환
@@ -51,9 +58,11 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## 내가 산 값 판정
 - 단계를 건너 단위를 환산하지 않는다. KAMIS 도매 규격(10kg 3포기)으로 1포기를 환산하면 6,933원인데 KAMIS 소매 1포기는 4,533원이었다(2026-10-23) — 소매 조사 포기가 더 작다
-- 망·kg 으로 샀으면 KAMIS 도매(중도매인 판매가) 중품~상품 범위·어젯밤 경락가와, 포기로 샀으면 KAMIS 소매와 비교한다
+- 망·kg 으로 샀으면 KAMIS 도매(중도매인 판매가) 중품~상품 범위·어젯밤 경락가와, 포기·개로 샀으면 같은 낱개 단위의 KAMIS 소매와 비교한다
+- 낱개 묶음은 개당으로 나눈다(KAMIS 사과 소매 「10개」 → 1개). 애호박(도매 「20개」)처럼 도매도 낱개로 공시되는 품목은 거래처 구매를 도매 개당과 비교한다
+- KAMIS 에 국산·수입 품종이 같이 오면 국산을 고른다(경매와 비교하므로)
 - KAMIS 품종은 산 것의 품종, 없으면 어젯밤 경매 주력 품종에 맞춰 고른다 (같은 날 여름(고랭지)·가을이 함께 공시되는 시기가 있다)
-- 품목별 지난 구매 단가를 `data/memory/purchases.json` 에 기억해 「지난번 대비」를 보여준다 (git 제외)
+- 품목별 지난 구매 단가를 사용자별로 `data/nongboard.db`(SQLite) 에 기억해 「지난번 대비」를 보여준다 (git 제외). 화면은 주소의 `?u=` 로 사용자를 구분한다(로그인 없음)
 
 ## 화면·서버
 ```bash
@@ -63,13 +72,28 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | 엔드포인트 | 내용 |
 |---|---|
 | `GET /brief/{item}` | 어젯밤 경매(낙찰 건별 점 포함)·이상 신호·KAMIS 기준선·단계별 평년 대비 |
-| `POST /price` | 내가 산 값 판정 `{"text": ...}` |
+| `POST /price` | 내가 산 값 판정 `{"text": ..., "user_id": ...}` |
 | `POST /news` | 가격 뉴스 확인 `{"text": ...}` |
-| `POST /ask` | 에이전트 `{"question": ..., "session_id": ...}` — 세션별 대화 기억 |
+| `POST /ask` | 에이전트 `{"question": ..., "session_id": ..., "user_id": ...}` — 세션별 대화 기억 |
+| `GET /items` | 품목 40개와 일별 패널 유무 |
 
 - 탭 4개: 브리핑 · 산 값 · 뉴스 · 묻기
 - 브리핑의 그림은 어젯밤 낙찰 건별 kg당 단가 × 낙찰 물량(실측). 물량가중 단가(실선)와 건수 단순평균(점선)
 - 브리핑은 경매·KAMIS 조회를 동시에 돌리고(29초 → 5초), 화면에서 10분 캐시한다
+- 경매·KAMIS 조회가 실패하면 마지막으로 성공한 브리핑을 「몇 시 기준」과 함께 보여준다
+
+## Docker
+```bash
+docker compose up -d --build    # 화면 http://localhost:8501 · API http://127.0.0.1:8000/docs
+```
+| 컨테이너 | 하는 일 |
+|---|---|
+| api | FastAPI (키는 `.env`) |
+| ui | Streamlit, `API_URL=http://api:8000` |
+| updater | 매일 06:30(KST) 일별 패널 갱신 — 최근 2주 경매 원천을 다시 받아 덮어쓴다 (`scripts/scheduler.py`) |
+
+- 세 컨테이너가 볼륨 하나(`/app/data`)를 같이 쓴다: 패널·구매 기록·대화 기록·캐시. 처음 뜰 때 이미지에 든 패널을 볼륨에 깔아 둔다
+- 대화 기록 SQLite 저장은 `requirements-deploy.txt`(플랫폼 고정 버전 위에 `langgraph-checkpoint-sqlite` 만 추가)
 
 ## 가격 뉴스 확인
 - LLM(`claude-opus-5-5`)은 기사에 **적힌 것만** 뽑는다: 품목·가격·단위·단계를 가리키는 말·등락률과 기준
@@ -83,7 +107,7 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 - 평년: 연도별 평균 5개에서 최고·최저를 뺀 3개 평균 (KAMIS 평년과 같은 방식)
 - 상태: 같은 시기 분포의 하위 5% 밖이면 「낮음」, 상위 5% 밖이면 「높음」
 - 알림: 최근 3영업일에 없던 상태가 나타난 날만 (2024~2025 적용 시 영업일의 15~18%)
-- 일별 기준 패널: `python3 scripts/build_daily_panel.py <katOrigin 원천 폴더>` → `data/panel/`
+- 일별 기준 패널: 처음 한 번 `python3 scripts/build_daily_panel.py --all <katOrigin 원천 루트>` → `data/panel/<품목>_110001_daily.json.gz`, 그 뒤로는 `python3 scripts/update_panels.py`(매일)
 - 알림 빈도 측정: `python3 scripts/backtest_signals.py 배추 2025-01-01 2025-12-31`
 
 ## 테스트
