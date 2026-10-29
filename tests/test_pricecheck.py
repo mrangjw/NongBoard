@@ -228,3 +228,12 @@ def test_other_grade_names_still_form_a_range():
     assert r.verdict == "KAMIS 소매 범위보다 71% 비쌈"
     assert r.ladder["range"]["label"] == "KAMIS 소매 S과~M과 · 노지"
     assert not any("품종이 달라" in line for line in r.lines)
+
+
+def test_tong_means_head_for_cabbage_and_piece_for_watermelon():
+    # 「한 통」은 배추·양배추면 포기, 수박이면 개 (KAMIS 수박 소매는 「1개」)
+    assert purchase(item="양배추", unit="통", unit_kg=None).piece == "포기"
+    melon = purchase(item="수박", unit="통", unit_kg=None, total_price=25000, channel="마트")
+    assert melon.piece == "개"
+    b = kamis.Baseline(dt.date(2026, 10, 27), [], [entry("수박", "상품", "1개", 20000)])
+    assert pricecheck.judge(melon, b, None).verdict == "KAMIS 소매 범위보다 25% 비쌈"

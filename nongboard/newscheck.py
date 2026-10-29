@@ -46,6 +46,8 @@ SYSTEM = """농산물 가격 기사에서 가격 주장을 뽑는다.
 
 규칙
 - 기사에 적힌 것만 옮긴다. 숫자를 계산하거나 추측해서 채우지 않는다. 없으면 null 또는 「불명」.
+- 「4천원대」「1만원대」처럼 범위로 적힌 가격은 그 하한(4000, 10000)을 price 에 넣는다. quote 에는 원문 그대로.
+- 「5천원에 육박」「3만원 돌파」「2만원을 넘어섰다」「1만원 선」처럼 기준이 되는 값을 말하면 그 값(5000, 30000, 20000, 10000)을 price 에 넣는다.
 - stage 는 기사에 단계를 가리키는 말이 있을 때만 정한다.
   소매 = 소매가격, 마트·전통시장 판매가 / 도매 = 도매가격, 중도매인 판매가 /
   경락 = 경락가, 경매가, 낙찰가 / 산지 = 산지가격, 포전 거래가 / 물가지수 = 소비자·생산자물가지수
@@ -136,8 +138,9 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     if c.price is not None:
         if c.stage == "소매" and retail:
             claim_piece = kamis.unit_pieces(c.unit or "")
-            if retail.piece and claim_piece and (claim_piece[1] == retail.piece
-                                                 or {claim_piece[1], retail.piece} == {"통", "포기"}):
+            claim_word = catalog.whole_piece(c.item) if claim_piece and claim_piece[1] == "통" else \
+                claim_piece[1] if claim_piece else None
+            if retail.piece and claim_word == retail.piece:
                 v, note = _verdict(c.price / claim_piece[0], retail.per_piece("당일"))
                 out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.per_piece('당일'):,.0f}원/{retail.piece} · {note}")
                 out.verdict = v
@@ -195,7 +198,8 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     if c.price is not None and kg and c.stage in ("도매", "경락"):
         out.ladder = ladder.mark(ladder.kg(base, night, hint), c.price / kg, "기사")
     elif c.price is not None and kg is None and c.stage == "소매" and (cp := kamis.unit_pieces(c.unit or "")):
-        out.ladder = ladder.mark(ladder.head(base, hint, "포기" if cp[1] == "통" else cp[1]), c.price / cp[0], "기사")
+        word = catalog.whole_piece(c.item) if cp[1] == "통" else cp[1]
+        out.ladder = ladder.mark(ladder.head(base, hint, word), c.price / cp[0], "기사")
     return out
 
 

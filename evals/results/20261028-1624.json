@@ -1,0 +1,2262 @@
+{
+ "route": [
+  {
+   "q": "어젯밤 배추 시세 어땠어?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "배추"
+   }
+  },
+  {
+   "q": "오늘 새벽 양파 경매 결과 알려줘",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "양파"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "양파"
+   }
+  },
+  {
+   "q": "사과 요즘 평소보다 비싸?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "사과"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "사과"
+   }
+  },
+  {
+   "q": "대파 반입량이 평소랑 달라?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "대파"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "대파"
+   }
+  },
+  {
+   "q": "감귤 시세 좀 보여줘",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "감귤"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "감귤"
+   }
+  },
+  {
+   "q": "어제 가락시장 애호박은 얼마에 낙찰됐어?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "애호박"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "호박"
+   }
+  },
+  {
+   "q": "샤인머스켓 경매가 어때",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "샤인머스켓"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "포도"
+   }
+  },
+  {
+   "q": "팽이버섯 시세 이상한 거 없어?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "팽이버섯"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "팽이버섯"
+   }
+  },
+  {
+   "q": "참다래 요즘 가격 어때요",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "참다래"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "키위"
+   }
+  },
+  {
+   "q": "청양고추 어젯밤 경락가",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "청양고추"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "풋고추"
+   }
+  },
+  {
+   "q": "거래처에서 배추 10kg 한 망을 12,000원에 받았어요",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "price",
+    "item": "배추"
+   }
+  },
+  {
+   "q": "마트에서 사과 5개 15,000원 주고 샀는데 비싼 거야?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "사과"
+   },
+   "want": {
+    "intent": "price",
+    "item": "사과"
+   }
+  },
+  {
+   "q": "무 한 개 3천원이면 적당해?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "무"
+   },
+   "want": {
+    "intent": "price",
+    "item": "무"
+   }
+  },
+  {
+   "q": "양파 15kg 한 망 2만원에 납품받았어",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "양파"
+   },
+   "want": {
+    "intent": "price",
+    "item": "양파"
+   }
+  },
+  {
+   "q": "귤 10개 6천원 줬어",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "귤"
+   },
+   "want": {
+    "intent": "price",
+    "item": "감귤"
+   }
+  },
+  {
+   "q": "애호박 20개 한 박스 28,000원에 받았는데 어때",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "애호박"
+   },
+   "want": {
+    "intent": "price",
+    "item": "호박"
+   }
+  },
+  {
+   "q": "시장에서 깻잎 2kg을 18,000원에 샀어요",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "깻잎"
+   },
+   "want": {
+    "intent": "price",
+    "item": "깻잎"
+   }
+  },
+  {
+   "q": "감자 20kg 한 박스 3만5천원",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "감자"
+   },
+   "want": {
+    "intent": "price",
+    "item": "감자"
+   }
+  },
+  {
+   "q": "수박 한 통 25,000원 주고 샀어",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "수박"
+   },
+   "want": {
+    "intent": "price",
+    "item": "수박"
+   }
+  },
+  {
+   "q": "방울토마토 3kg 박스 15,000원에 받았는데 비싸?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "price",
+    "item": "방울토마토"
+   },
+   "want": {
+    "intent": "price",
+    "item": "방울토마토"
+   }
+  },
+  {
+   "q": "\"배추 한 포기 소매가격이 7,000원을 넘어섰다\" 이 기사 맞아?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "news",
+    "item": "배추"
+   }
+  },
+  {
+   "q": "뉴스에 금사과라던데, 사과 10개 소매가 3만원 넘었대. 진짜야?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "사과"
+   },
+   "want": {
+    "intent": "news",
+    "item": "사과"
+   }
+  },
+  {
+   "q": "기사: 양파 도매가격 15kg 3만원 돌파, 전년 대비 40% 상승",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "양파"
+   },
+   "want": {
+    "intent": "news",
+    "item": "양파"
+   }
+  },
+  {
+   "q": "이 기사 확인해줘: 대파 1kg 소매가 5천원",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "대파"
+   },
+   "want": {
+    "intent": "news",
+    "item": "대파"
+   }
+  },
+  {
+   "q": "산지 무값 폭락이라는데 경락가가 kg당 300원이라고? 맞아?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "무"
+   },
+   "want": {
+    "intent": "news",
+    "item": "무"
+   }
+  },
+  {
+   "q": "뉴스에서 마늘 값이 평년보다 30% 올랐다고 하던데 확인해줘",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "마늘"
+   },
+   "want": {
+    "intent": "news",
+    "item": "마늘"
+   }
+  },
+  {
+   "q": "\"감귤 소매가격 10개 4천원대\" 이거 사실이야?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "감귤"
+   },
+   "want": {
+    "intent": "news",
+    "item": "감귤"
+   }
+  },
+  {
+   "q": "포도 거봉 2kg 소매 2만원이라는 기사",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "news",
+    "item": "포도"
+   },
+   "want": {
+    "intent": "news",
+    "item": "포도"
+   }
+  },
+  {
+   "q": "KAMIS 도매가격이 경락가랑 왜 달라?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "평년이 뭐야?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "물량가중 단가가 뭐예요",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "이 서비스는 뭘 할 수 있어?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "건수 평균이랑 물량가중이 뭐가 달라",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "중도매인이 뭐야",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "내일 배추 오를까?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "배추"
+   },
+   "want": {
+    "intent": [
+     "knowledge",
+     "brief"
+    ],
+    "item": "배추"
+   }
+  },
+  {
+   "q": "다음 주에 사과 사는 게 나을까요?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "사과"
+   },
+   "want": {
+    "intent": [
+     "knowledge",
+     "brief",
+     "price"
+    ],
+    "item": "사과"
+   }
+  },
+  {
+   "q": "양파 가격 언제 떨어져?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "양파"
+   },
+   "want": {
+    "intent": [
+     "knowledge",
+     "brief"
+    ],
+    "item": "양파"
+   }
+  },
+  {
+   "q": "고구마 지금 사야 돼?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "고구마"
+   },
+   "want": {
+    "intent": [
+     "knowledge",
+     "brief",
+     "price"
+    ],
+    "item": "고구마"
+   }
+  },
+  {
+   "q": "경락가는 누가 정해?",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "knowledge",
+    "item": "배추"
+   },
+   "want": {
+    "intent": "knowledge",
+    "item": null
+   }
+  },
+  {
+   "q": "느타리 어젯밤 몇 톤 들어왔어",
+   "ok": true,
+   "checks": {
+    "intent": true,
+    "item": true
+   },
+   "got": {
+    "intent": "brief",
+    "item": "느타리"
+   },
+   "want": {
+    "intent": "brief",
+    "item": "느타리버섯"
+   }
+  }
+ ],
+ "purchase": [
+  {
+   "q": "거래처에서 배추 10kg 한 망을 12,000원에 받았어요",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "배추",
+    "basis": "kg",
+    "price": 1200,
+    "retail": false,
+    "raw": {
+     "unit": "망",
+     "quantity": 1,
+     "unit_kg": 10,
+     "heads": null,
+     "piece_word": null,
+     "channel": "거래처"
+    }
+   },
+   "want": {
+    "item": "배추",
+    "basis": "kg",
+    "price": 1200,
+    "retail": false
+   }
+  },
+  {
+   "q": "배추 3포기 한 망 9,000원에 샀어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "배추",
+    "basis": "포기",
+    "price": 3000,
+    "retail": false,
+    "raw": {
+     "unit": "망",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": 3,
+     "piece_word": "포기",
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "배추",
+    "basis": "포기",
+    "price": 3000,
+    "retail": false
+   }
+  },
+  {
+   "q": "마트에서 배추 한 포기 4,500원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "배추",
+    "basis": "포기",
+    "price": 4500,
+    "retail": true,
+    "raw": {
+     "unit": "포기",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "배추",
+    "basis": "포기",
+    "price": 4500,
+    "retail": true
+   }
+  },
+  {
+   "q": "무 한 개 3천원 주고 샀어요",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "무",
+    "basis": "개",
+    "price": 3000,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "무",
+    "basis": "개",
+    "price": 3000,
+    "retail": false
+   }
+  },
+  {
+   "q": "마트에서 무 2개 5,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "무",
+    "basis": "개",
+    "price": 2500,
+    "retail": true,
+    "raw": {
+     "unit": "개",
+     "quantity": 2,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "무",
+    "basis": "개",
+    "price": 2500,
+    "retail": true
+   }
+  },
+  {
+   "q": "양파 15kg 한 망 2만원에 납품받았어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "양파",
+    "basis": "kg",
+    "price": 1333,
+    "retail": false,
+    "raw": {
+     "unit": "망",
+     "quantity": 1,
+     "unit_kg": 15,
+     "heads": null,
+     "piece_word": null,
+     "channel": "거래처"
+    }
+   },
+   "want": {
+    "item": "양파",
+    "basis": "kg",
+    "price": 1333.3333333333333,
+    "retail": false
+   }
+  },
+  {
+   "q": "시장에서 양파 1kg 3,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "양파",
+    "basis": "kg",
+    "price": 3000,
+    "retail": true,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 1,
+     "heads": null,
+     "piece_word": null,
+     "channel": "시장"
+    }
+   },
+   "want": {
+    "item": "양파",
+    "basis": "kg",
+    "price": 3000,
+    "retail": true
+   }
+  },
+  {
+   "q": "대파 1kg 한 단 4,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "대파",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false,
+    "raw": {
+     "unit": "단",
+     "quantity": 1,
+     "unit_kg": 1,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "대파",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false
+   }
+  },
+  {
+   "q": "양배추 한 통 3,500원에 샀어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "양배추",
+    "basis": "포기",
+    "price": 3500,
+    "retail": false,
+    "raw": {
+     "unit": "통",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "양배추",
+    "basis": "포기",
+    "price": 3500,
+    "retail": false
+   }
+  },
+  {
+   "q": "당근 20kg 한 박스 4만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "당근",
+    "basis": "kg",
+    "price": 2000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 20,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "당근",
+    "basis": "kg",
+    "price": 2000,
+    "retail": false
+   }
+  },
+  {
+   "q": "마트에서 사과 5개 15,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "사과",
+    "basis": "개",
+    "price": 3000,
+    "retail": true,
+    "raw": {
+     "unit": "개",
+     "quantity": 5,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "사과",
+    "basis": "개",
+    "price": 3000,
+    "retail": true
+   }
+  },
+  {
+   "q": "사과 10kg 한 박스 5만원에 받았습니다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "사과",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 10,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "사과",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false
+   }
+  },
+  {
+   "q": "홍로 10개 25,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "사과",
+    "basis": "개",
+    "price": 2500,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 10,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "사과",
+    "basis": "개",
+    "price": 2500,
+    "retail": false
+   }
+  },
+  {
+   "q": "배 신고 15kg 박스 6만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "배",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 15,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "배",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false
+   }
+  },
+  {
+   "q": "귤 10개 6천원 줬어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "감귤",
+    "basis": "개",
+    "price": 600,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 10,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "감귤",
+    "basis": "개",
+    "price": 600,
+    "retail": false
+   }
+  },
+  {
+   "q": "마트에서 감귤 5kg 한 박스 2만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "감귤",
+    "basis": "kg",
+    "price": 4000,
+    "retail": true,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 5,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "감귤",
+    "basis": "kg",
+    "price": 4000,
+    "retail": true
+   }
+  },
+  {
+   "q": "단감 5개 7,500원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "단감",
+    "basis": "개",
+    "price": 1500,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 5,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "단감",
+    "basis": "개",
+    "price": 1500,
+    "retail": false
+   }
+  },
+  {
+   "q": "샤인머스켓 2kg 3만원에 샀어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "포도",
+    "basis": "kg",
+    "price": 15000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 2,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "포도",
+    "basis": "kg",
+    "price": 15000,
+    "retail": false
+   }
+  },
+  {
+   "q": "거봉 2kg 2만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "포도",
+    "basis": "kg",
+    "price": 10000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 2,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "포도",
+    "basis": "kg",
+    "price": 10000,
+    "retail": false
+   }
+  },
+  {
+   "q": "골드키위 10개 12,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "키위",
+    "basis": "개",
+    "price": 1200,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 10,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "키위",
+    "basis": "개",
+    "price": 1200,
+    "retail": false
+   }
+  },
+  {
+   "q": "애호박 20개 한 박스 28,000원에 받았는데",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "호박",
+    "basis": "개",
+    "price": 1400,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": 20,
+     "piece_word": "개",
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "호박",
+    "basis": "개",
+    "price": 1400,
+    "retail": false
+   }
+  },
+  {
+   "q": "마트에서 애호박 하나 1,500원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "호박",
+    "basis": "개",
+    "price": 1500,
+    "retail": true,
+    "raw": {
+     "unit": "개",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "호박",
+    "basis": "개",
+    "price": 1500,
+    "retail": true
+   }
+  },
+  {
+   "q": "오이 50개 한 박스 3만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "오이",
+    "basis": "개",
+    "price": 600,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": 50,
+     "piece_word": "개",
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "오이",
+    "basis": "개",
+    "price": 600,
+    "retail": false
+   }
+  },
+  {
+   "q": "다다기오이 10개 8천원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "오이",
+    "basis": "개",
+    "price": 800,
+    "retail": false,
+    "raw": {
+     "unit": "개",
+     "quantity": 10,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "오이",
+    "basis": "개",
+    "price": 800,
+    "retail": false
+   }
+  },
+  {
+   "q": "수박 한 통 25,000원 주고 샀어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "수박",
+    "basis": "개",
+    "price": 25000,
+    "retail": false,
+    "raw": {
+     "unit": "통",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "수박",
+    "basis": "개",
+    "price": 25000,
+    "retail": false
+   }
+  },
+  {
+   "q": "토마토 5kg 한 상자 2만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "토마토",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false,
+    "raw": {
+     "unit": "상자",
+     "quantity": 1,
+     "unit_kg": 5,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "토마토",
+    "basis": "kg",
+    "price": 4000,
+    "retail": false
+   }
+  },
+  {
+   "q": "방울토마토 3kg 박스 15,000원에 받았어",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "방울토마토",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 3,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "방울토마토",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false
+   }
+  },
+  {
+   "q": "깻잎 2kg 18,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "깻잎",
+    "basis": "kg",
+    "price": 9000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 2,
+     "unit_kg": 1,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "깻잎",
+    "basis": "kg",
+    "price": 9000,
+    "retail": false
+   }
+  },
+  {
+   "q": "시금치 4kg 한 박스 2만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "시금치",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 4,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "시금치",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false
+   }
+  },
+  {
+   "q": "청상추 4kg 박스 24,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "상추",
+    "basis": "kg",
+    "price": 6000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 4,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "상추",
+    "basis": "kg",
+    "price": 6000,
+    "retail": false
+   }
+  },
+  {
+   "q": "청양고추 10kg 한 박스 6만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "풋고추",
+    "basis": "kg",
+    "price": 6000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 10,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "풋고추",
+    "basis": "kg",
+    "price": 6000,
+    "retail": false
+   }
+  },
+  {
+   "q": "파프리카 5kg 2만5천원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "파프리카",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 5,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "파프리카",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false
+   }
+  },
+  {
+   "q": "파프리카 3개 4,500원 마트",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "파프리카",
+    "basis": "개",
+    "price": 1500,
+    "retail": true,
+    "raw": {
+     "unit": "개",
+     "quantity": 3,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "파프리카",
+    "basis": "개",
+    "price": 1500,
+    "retail": true
+   }
+  },
+  {
+   "q": "깐마늘 1kg 12,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "마늘",
+    "basis": "kg",
+    "price": 12000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 1,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "마늘",
+    "basis": "kg",
+    "price": 12000,
+    "retail": false
+   }
+  },
+  {
+   "q": "생강 10kg 5만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "생강",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 10,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "생강",
+    "basis": "kg",
+    "price": 5000,
+    "retail": false
+   }
+  },
+  {
+   "q": "감자 20kg 한 박스 3만5천원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "감자",
+    "basis": "kg",
+    "price": 1750,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 20,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "감자",
+    "basis": "kg",
+    "price": 1750,
+    "retail": false
+   }
+  },
+  {
+   "q": "밤고구마 10kg 박스 3만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "고구마",
+    "basis": "kg",
+    "price": 3000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 10,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "고구마",
+    "basis": "kg",
+    "price": 3000,
+    "retail": false
+   }
+  },
+  {
+   "q": "느타리 2kg 9,000원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "느타리버섯",
+    "basis": "kg",
+    "price": 4500,
+    "retail": false,
+    "raw": {
+     "unit": "kg",
+     "quantity": 1,
+     "unit_kg": 2,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "느타리버섯",
+    "basis": "kg",
+    "price": 4500,
+    "retail": false
+   }
+  },
+  {
+   "q": "팽이버섯 5kg 한 박스 1만원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "팽이버섯",
+    "basis": "kg",
+    "price": 2000,
+    "retail": false,
+    "raw": {
+     "unit": "박스",
+     "quantity": 1,
+     "unit_kg": 5,
+     "heads": null,
+     "piece_word": null,
+     "channel": null
+    }
+   },
+   "want": {
+    "item": "팽이버섯",
+    "basis": "kg",
+    "price": 2000,
+    "retail": false
+   }
+  },
+  {
+   "q": "브로콜리 한 개 2,000원 마트에서",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "basis": true,
+    "price": true,
+    "retail": true
+   },
+   "got": {
+    "item": "브로콜리",
+    "basis": "개",
+    "price": 2000,
+    "retail": true,
+    "raw": {
+     "unit": "개",
+     "quantity": 1,
+     "unit_kg": null,
+     "heads": null,
+     "piece_word": null,
+     "channel": "마트"
+    }
+   },
+   "want": {
+    "item": "브로콜리",
+    "basis": "개",
+    "price": 2000,
+    "retail": true
+   }
+  }
+ ],
+ "news": [
+  {
+   "q": "배추 한 포기 소매가격이 7,000원을 넘어섰다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "배추",
+    "price": 7000,
+    "unit": "1포기",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "배추",
+    "price": 7000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "aT에 따르면 양파 15kg 도매가격은 3만원으로 전년 대비 40% 올랐다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "양파",
+    "price": 30000,
+    "unit": "15kg",
+    "stage": "도매"
+   },
+   "want": {
+    "item": "양파",
+    "price": 30000,
+    "stage": "도매"
+   }
+  },
+  {
+   "q": "가락시장 무 경락가가 kg당 300원까지 떨어졌다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "무",
+    "price": 300,
+    "unit": "1kg",
+    "stage": "경락"
+   },
+   "want": {
+    "item": "무",
+    "price": 300,
+    "stage": "경락"
+   }
+  },
+  {
+   "q": "사과 10개 소매가격이 3만원을 넘어 '금사과'라는 말이 나온다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "사과",
+    "price": 30000,
+    "unit": "10개",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "사과",
+    "price": 30000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "대파 1kg 소매가가 5천원에 육박했다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "대파",
+    "price": 5000,
+    "unit": "1kg",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "대파",
+    "price": 5000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "감귤 10개 소매가격은 4천원대로 지난해보다 낮다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "감귤",
+    "price": 4000,
+    "unit": "10개",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "감귤",
+    "price": 4000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "샤인머스켓 2kg 소매가격이 2만원을 넘어섰다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "샤인머스켓",
+    "price": 20000,
+    "unit": "2kg",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "포도",
+    "price": 20000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "산지에서 배추 한 포기가 1,000원에 거래되며 농민들이 시름하고 있다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "배추",
+    "price": 1000,
+    "unit": "1포기",
+    "stage": "산지"
+   },
+   "want": {
+    "item": "배추",
+    "price": 1000,
+    "stage": "산지"
+   }
+  },
+  {
+   "q": "양배추 8kg 도매가가 평년보다 25% 비싼 1만6천원을 기록했다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "양배추",
+    "price": 16000,
+    "unit": "8kg",
+    "stage": "도매"
+   },
+   "want": {
+    "item": "양배추",
+    "price": 16000,
+    "stage": "도매"
+   }
+  },
+  {
+   "q": "애호박 1개 소매가격이 2천원을 넘었다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "애호박",
+    "price": 2000,
+    "unit": "1개",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "호박",
+    "price": 2000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "오이 50개 도매가격이 4만원으로 전주보다 20% 올랐다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "오이",
+    "price": 40000,
+    "unit": "50개",
+    "stage": "도매"
+   },
+   "want": {
+    "item": "오이",
+    "price": 40000,
+    "stage": "도매"
+   }
+  },
+  {
+   "q": "깐마늘 1kg 소매가격이 1만3천원 선이다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "깐마늘",
+    "price": 13000,
+    "unit": "1kg",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "마늘",
+    "price": 13000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "수박 한 통이 3만원을 넘어섰다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "수박",
+    "price": 30000,
+    "unit": "1통",
+    "stage": "불명"
+   },
+   "want": {
+    "item": "수박",
+    "price": 30000,
+    "stage": "불명"
+   }
+  },
+  {
+   "q": "배추 10kg 한 망이 2만원에 거래됐다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "배추",
+    "price": 20000,
+    "unit": "10kg",
+    "stage": "불명"
+   },
+   "want": {
+    "item": "배추",
+    "price": 20000,
+    "stage": "불명"
+   }
+  },
+  {
+   "q": "청양고추 10kg 경락가격이 8만원을 기록했다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "청양고추",
+    "price": 80000,
+    "unit": "10kg",
+    "stage": "경락"
+   },
+   "want": {
+    "item": "풋고추",
+    "price": 80000,
+    "stage": "경락"
+   }
+  },
+  {
+   "q": "토마토 5kg 도매가격이 2만5천원으로 급등했다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "토마토",
+    "price": 25000,
+    "unit": "5kg",
+    "stage": "도매"
+   },
+   "want": {
+    "item": "토마토",
+    "price": 25000,
+    "stage": "도매"
+   }
+  },
+  {
+   "q": "팽이버섯 150g 한 봉지 소매가 600원",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "팽이버섯",
+    "price": 600,
+    "unit": "150g 한 봉지",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "팽이버섯",
+    "price": 600,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "감자 20kg 도매가격이 4만원을 돌파했다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "감자",
+    "price": 40000,
+    "unit": "20kg",
+    "stage": "도매"
+   },
+   "want": {
+    "item": "감자",
+    "price": 40000,
+    "stage": "도매"
+   }
+  },
+  {
+   "q": "단감 5개 소매가격이 7천원으로 평년 수준이다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "단감",
+    "price": 7000,
+    "unit": "5개",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "단감",
+    "price": 7000,
+    "stage": "소매"
+   }
+  },
+  {
+   "q": "키위 10개 소매가격이 1만5천원을 넘었다",
+   "ok": true,
+   "checks": {
+    "item": true,
+    "price": true,
+    "stage": true
+   },
+   "got": {
+    "item": "키위",
+    "price": 15000,
+    "unit": "10개",
+    "stage": "소매"
+   },
+   "want": {
+    "item": "키위",
+    "price": 15000,
+    "stage": "소매"
+   }
+  }
+ ]
+}
