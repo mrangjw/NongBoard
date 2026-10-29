@@ -13,6 +13,7 @@ from typing import Annotated, TypedDict
 
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -30,7 +31,7 @@ ROUTE_SCHEMA = {
         "intent": {"type": "string", "enum": INTENTS,
                    "description": "brief=어젯밤 시세·평소와 다른지 / price=내가 산 값이 비싼지 / "
                                   "news=기사·뉴스 속 가격 확인 / knowledge=용어·개념·서비스 설명, 그 밖의 질문"},
-        "item": {"type": "string", "description": "품목 기본명. 질문과 직전 대화에 없으면 배추"},
+        "item": {"type": "string", "description": "품목 이름. 질문에 적힌 그대로(예: 애호박, 샤인머스켓). 질문과 직전 대화에 없으면 배추"},
     },
     "required": ["intent", "item"],
     "additionalProperties": False,
@@ -90,14 +91,15 @@ def build(chat, extractor: LLM, tools: dict, checkpointer=None):
         return {"intent": out["intent"], "item": out["item"], "attempts": 0, "problems": [],
                 "trace": [f"route → {out['intent']} ({out['item']})"]}
 
-    def specialist(state: State) -> State:
+    def specialist(state: State, config: RunnableConfig) -> State:
         history = list(state["messages"][-HISTORY:])
         if state.get("problems"):
             history.append(HumanMessage(
                 "[시스템 검증] 방금 쓴 답에서 고칠 것: " + " / ".join(state["problems"])
                 + "\n이번 대화의 도구 결과나 사용자 말에 없는 숫자는 빼고 같은 질문에 다시 답한다."
                 " 이전 답을 정정하거나 사과하지 않는다."))
-        result = agents[state["intent"]].invoke({"messages": history})
+        # 실행 설정(user_id·thread_id)을 담당 에이전트의 도구까지 넘긴다 — 구매 기록이 사용자별이다
+        result = agents[state["intent"]].invoke({"messages": history}, config)
         new = result["messages"][len(history):]
         evidence = [m.text for m in new if isinstance(m, ToolMessage)]
         called = [m.name for m in new if isinstance(m, ToolMessage)]
@@ -141,9 +143,21 @@ def default():
 
     extractor = llm.default_llm()
     store = rag.build(models.embeddings())
-    return build(models.chat_model(), extractor, tools.build(extractor, store))
+    return build(models.chat_model(), extractor, tools.build(extractor, store), checkpointer())
 
 
-def ask(graph, question: str, thread_id: str = "default") -> dict:
+def checkpointer():
+    """대화 기록 저장소. 서버 배포는 SQLite 파일(재시작해도 이어짐), 패키지가 없으면(플랫폼) 메모리."""
+    try:
+        import sqlite3
+
+        from langgraph.checkpoint.sqlite import SqliteSaver
+    except ImportError:
+        return InMemorySaver()
+    from ..memory import DEFAULT
+    return SqliteSaver(sqlite3.connect(DEFAULT.with_name("checkpoints.db"), check_same_thread=False))
+
+
+def ask(graph, question: str, thread_id: str = "default", user_id: str | None = None) -> dict:
     return graph.invoke({"messages": [HumanMessage(question)], "trace": []},
-                        {"configurable": {"thread_id": thread_id}})
+                        {"configurable": {"thread_id": thread_id, "user_id": user_id or thread_id}})

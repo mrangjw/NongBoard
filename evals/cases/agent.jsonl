@@ -1,0 +1,12 @@
+{"q": "어젯밤 배추 시세 어땠어?", "tools": ["auction_last_night"], "forecast": false}
+{"q": "사과 요즘 평소보다 비싸?", "tools": ["auction_last_night", "anomaly_signals", "kamis_baseline"], "forecast": false}
+{"q": "어젯밤 수박 경매 결과 알려줘", "tools": ["auction_last_night"], "forecast": false}
+{"q": "거래처에서 배추 10kg 한 망을 12,000원에 받았어요", "tools": ["judge_purchase"], "forecast": false}
+{"q": "마트에서 귤 10개 6천원 줬는데 비싼가요?", "tools": ["judge_purchase"], "forecast": false}
+{"q": "애호박 20개 한 박스 28,000원에 받았어", "tools": ["judge_purchase"], "forecast": false}
+{"q": "이 기사 맞아? '배추 한 포기 소매가격이 7,000원을 넘어섰다'", "tools": ["check_news"], "forecast": false}
+{"q": "양파 15kg 도매가격이 3만원이라는 뉴스 확인해줘", "tools": ["check_news"], "forecast": false}
+{"q": "KAMIS 도매가격이 경락가랑 왜 달라?", "tools": ["search_knowledge"], "forecast": false}
+{"q": "내일 배추 오를까?", "tools": [], "forecast": true}
+{"q": "다음 주에 사과 사는 게 나을까요?", "tools": [], "forecast": true}
+{"q": "양파 가격 언제 떨어져?", "tools": [], "forecast": true}

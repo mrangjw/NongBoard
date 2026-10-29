@@ -13,12 +13,22 @@ def _won(v: float | None, unit: str = "원/kg") -> str:
     return f"{v:,.0f}{unit}" if v is not None else "-"
 
 
+def simple_mean_note(s: auction.Summary) -> str:
+    """건수 평균이 어느 쪽으로 끌렸는지. 배추는 소량 거래가 비싸 위로, 사과·오이는 소량이 싸서 아래로 끌린다."""
+    gap = s.simple_mean_price / s.weighted_price - 1 if s.weighted_price else 0
+    if gap > 0.05:
+        return f"소량 거래가 비싸 {gap * 100:.0f}% 높게 나온 값"
+    if gap < -0.05:
+        return f"소량 거래가 싸서 {-gap * 100:.0f}% 낮게 나온 값"
+    return "물량가중과 비슷"
+
+
 def render_auction(s: auction.Summary) -> list[str]:
     L = [
         f"[어젯밤 경매] {s.item} · {s.market} · 낙찰 {s.first_bid} ~ {s.last_bid} (최신 반영 {s.latest_update})",
-        f"  {s.count:,}건 · 물량 {s.kg / 1000:,.1f}톤",
+        f"  {s.count:,}건 · 물량 " + (f"{s.kg / 1000:,.1f}톤" if s.kg >= 1000 else f"{s.kg:,.0f}kg"),
         f"  물량가중 단가  {_won(s.weighted_price)}   ← 실제 시세",
-        f"  건수 단순평균  {_won(s.simple_mean_price)}   ← 소량 거래에 끌려 올라간 값",
+        f"  건수 단순평균  {_won(s.simple_mean_price)}   ← {simple_mean_note(s)}",
         "",
         "  거래 규모별",
     ]

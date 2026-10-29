@@ -7,13 +7,14 @@
 월요일 장을 위한 큰 경매다(378톤, 2023~ 실측). 요일을 섞으면 평소 범위가 넓어져 신호가 묻힌다.
 """
 import datetime as dt
+import gzip
 import json
 import statistics
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from . import config
+from . import catalog, config
 
 PANEL_DIR = config.ROOT / "data" / "panel"
 YEARS = 5
@@ -21,10 +22,29 @@ WINDOW_DAYS = 21
 OPEN_DAY_RATIO = 0.2  # 같은 창 중앙값의 20% 미만인 날은 경매가 안 열린 날의 잔여분으로 본다
 
 
-@lru_cache
+def panel_path(item: str, market: str = "110001") -> Path:
+    return PANEL_DIR / f"{catalog.canonical(item)}_{market}_daily.json.gz"
+
+
+def has_panel(item: str, market: str = "110001") -> bool:
+    return panel_path(item, market).exists()
+
+
 def load(item: str, market: str = "110001") -> dict[str, dict]:
-    path = PANEL_DIR / f"{item}_{market}_daily.json"
-    return json.loads(Path(path).read_text(encoding="utf-8"))["days"]
+    """패널이 없으면 FileNotFoundError — 부르는 쪽이 「평소 범위 없음」으로 처리한다.
+    매일 갱신이 파일을 바꾸면 수정 시각이 달라져 다시 읽는다(떠 있는 서버도 새 값을 본다)."""
+    path = panel_path(item, market)
+    return _read(path, path.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=64)
+def _read(path: Path, mtime_ns: int) -> dict[str, dict]:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return json.load(f)["days"]
+
+
+def clear_cache() -> None:
+    _read.cache_clear()
 
 
 def _same_day(d: dt.date, year: int) -> dt.date:

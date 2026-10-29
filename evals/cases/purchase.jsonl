@@ -1,0 +1,40 @@
+{"q": "거래처에서 배추 10kg 한 망을 12,000원에 받았어요", "item": "배추", "basis": "kg", "price": 1200, "retail": false}
+{"q": "배추 3포기 한 망 9,000원에 샀어", "item": "배추", "basis": "포기", "price": 3000, "retail": false}
+{"q": "마트에서 배추 한 포기 4,500원", "item": "배추", "basis": "포기", "price": 4500, "retail": true}
+{"q": "무 한 개 3천원 주고 샀어요", "item": "무", "basis": "개", "price": 3000, "retail": false}
+{"q": "마트에서 무 2개 5,000원", "item": "무", "basis": "개", "price": 2500, "retail": true}
+{"q": "양파 15kg 한 망 2만원에 납품받았어", "item": "양파", "basis": "kg", "price": 1333.3333333333333, "retail": false}
+{"q": "시장에서 양파 1kg 3,000원", "item": "양파", "basis": "kg", "price": 3000, "retail": true}
+{"q": "대파 1kg 한 단 4,000원", "item": "대파", "basis": "kg", "price": 4000, "retail": false}
+{"q": "양배추 한 통 3,500원에 샀어", "item": "양배추", "basis": "포기", "price": 3500, "retail": false}
+{"q": "당근 20kg 한 박스 4만원", "item": "당근", "basis": "kg", "price": 2000, "retail": false}
+{"q": "마트에서 사과 5개 15,000원", "item": "사과", "basis": "개", "price": 3000, "retail": true}
+{"q": "사과 10kg 한 박스 5만원에 받았습니다", "item": "사과", "basis": "kg", "price": 5000, "retail": false}
+{"q": "홍로 10개 25,000원", "item": "사과", "basis": "개", "price": 2500, "retail": false}
+{"q": "배 신고 15kg 박스 6만원", "item": "배", "basis": "kg", "price": 4000, "retail": false}
+{"q": "귤 10개 6천원 줬어", "item": "감귤", "basis": "개", "price": 600, "retail": false}
+{"q": "마트에서 감귤 5kg 한 박스 2만원", "item": "감귤", "basis": "kg", "price": 4000, "retail": true}
+{"q": "단감 5개 7,500원", "item": "단감", "basis": "개", "price": 1500, "retail": false}
+{"q": "샤인머스켓 2kg 3만원에 샀어", "item": "포도", "basis": "kg", "price": 15000, "retail": false}
+{"q": "거봉 2kg 2만원", "item": "포도", "basis": "kg", "price": 10000, "retail": false}
+{"q": "골드키위 10개 12,000원", "item": "키위", "basis": "개", "price": 1200, "retail": false}
+{"q": "애호박 20개 한 박스 28,000원에 받았는데", "item": "호박", "basis": "개", "price": 1400, "retail": false}
+{"q": "마트에서 애호박 하나 1,500원", "item": "호박", "basis": "개", "price": 1500, "retail": true}
+{"q": "오이 50개 한 박스 3만원", "item": "오이", "basis": "개", "price": 600, "retail": false}
+{"q": "다다기오이 10개 8천원", "item": "오이", "basis": "개", "price": 800, "retail": false}
+{"q": "수박 한 통 25,000원 주고 샀어", "item": "수박", "basis": "개", "price": 25000, "retail": false}
+{"q": "토마토 5kg 한 상자 2만원", "item": "토마토", "basis": "kg", "price": 4000, "retail": false}
+{"q": "방울토마토 3kg 박스 15,000원에 받았어", "item": "방울토마토", "basis": "kg", "price": 5000, "retail": false}
+{"q": "깻잎 2kg 18,000원", "item": "깻잎", "basis": "kg", "price": 9000, "retail": false}
+{"q": "시금치 4kg 한 박스 2만원", "item": "시금치", "basis": "kg", "price": 5000, "retail": false}
+{"q": "청상추 4kg 박스 24,000원", "item": "상추", "basis": "kg", "price": 6000, "retail": false}
+{"q": "청양고추 10kg 한 박스 6만원", "item": "풋고추", "basis": "kg", "price": 6000, "retail": false}
+{"q": "파프리카 5kg 2만5천원", "item": "파프리카", "basis": "kg", "price": 5000, "retail": false}
+{"q": "파프리카 3개 4,500원 마트", "item": "파프리카", "basis": "개", "price": 1500, "retail": true}
+{"q": "깐마늘 1kg 12,000원", "item": "마늘", "basis": "kg", "price": 12000, "retail": false}
+{"q": "생강 10kg 5만원", "item": "생강", "basis": "kg", "price": 5000, "retail": false}
+{"q": "감자 20kg 한 박스 3만5천원", "item": "감자", "basis": "kg", "price": 1750, "retail": false}
+{"q": "밤고구마 10kg 박스 3만원", "item": "고구마", "basis": "kg", "price": 3000, "retail": false}
+{"q": "느타리 2kg 9,000원", "item": "느타리버섯", "basis": "kg", "price": 4500, "retail": false}
+{"q": "팽이버섯 5kg 한 박스 1만원", "item": "팽이버섯", "basis": "kg", "price": 2000, "retail": false}
+{"q": "브로콜리 한 개 2,000원 마트에서", "item": "브로콜리", "basis": "개", "price": 2000, "retail": true}

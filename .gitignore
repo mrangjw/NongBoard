@@ -5,3 +5,5 @@ __pycache__/
 data/cache/
 .DS_Store
 data/memory/
+data/*.db
+data/*.db-*

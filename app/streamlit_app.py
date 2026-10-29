@@ -85,7 +85,12 @@ def backend() -> str:
 
 
 def api(method: str, path: str, **kw) -> dict:
+    if method != "GET":  # LLM 을 부르는 요청은 사용자 IP 별 하루 상한이 있다 — 실제 접속 IP 를 넘긴다
+        kw["headers"] = {"X-Client-IP": st.context.ip_address or "unknown"}
     r = httpx.request(method, f"{backend()}{path}", timeout=300, **kw)
+    if r.status_code == 429:
+        html(f'<div class="off">{r.json()["detail"]}</div>')
+        st.stop()
     r.raise_for_status()
     return r.json()
 
@@ -141,8 +146,14 @@ def lot_chart(lots: list[dict], weighted: int, simple: int):
     rules = alt.Chart(marks).mark_rule(strokeWidth=1.6).encode(
         x="price:Q", color=alt.Color("c:N", scale=None),
         strokeDash=alt.StrokeDash("dash:N", scale=alt.Scale(domain=[0, 1], range=[[1, 0], [4, 3]]), legend=None))
-    text = alt.Chart(marks).mark_text(align="left", dx=5, fontSize=11, fontWeight="bold").encode(
-        x="price:Q", y=alt.value(8), text="label:N", color=alt.Color("c:N", scale=None))
+    # 두 선이 가까우면(사과·수박) 이름표가 겹친다 → 값이 작은 쪽은 선 왼쪽, 큰 쪽은 오른쪽에 붙인다
+    text = None
+    for i, row in marks.iterrows():
+        right = row["price"] >= marks["price"].max() and not (i == 1 and weighted == simple)
+        t = alt.Chart(marks.iloc[[i]]).mark_text(align="left" if right else "right", dx=5 if right else -5,
+                                                 fontSize=11, fontWeight="bold").encode(
+            x="price:Q", y=alt.value(8), text="label:N", color=alt.Color("c:N", scale=None))
+        text = t if text is None else text + t
     return styled(dots + rules + text, 360)
 
 
@@ -210,6 +221,8 @@ def show(chart) -> None:
 def tab_brief(item: str) -> None:
     with st.spinner(""):
         b = brief(item)
+    if stale := b.get("stale"):  # 조회 실패 — 마지막 브리핑을 보여준다
+        html(f'<div class="notes">{(stale.get("at") or "").replace("T", " ")} 기준</div>')
     n = b.get("night")
     if not n:
         html('<div class="off">어젯밤 경매 없음</div>')
@@ -285,7 +298,7 @@ def tab_price() -> None:
         go = c2.form_submit_button("판정", use_container_width=True)
     if go and text.strip():
         with st.spinner(""):
-            r = api("POST", "/price", json={"text": text})
+            r = api("POST", "/price", json={"text": text, "user_id": user_id()})
         verdict(r["verdict"])
         if r.get("ladder"):
             show(ladder_chart(r["ladder"]))
@@ -313,6 +326,13 @@ def tab_news() -> None:
             notes(c["lines"])
 
 
+def user_id() -> str:
+    """구매 기록 주인. 주소의 ?u= 로 남겨 다시 열어도 같은 기록을 본다(로그인 없음)."""
+    if "u" not in st.query_params:
+        st.query_params["u"] = uuid.uuid4().hex[:12]
+    return st.query_params["u"]
+
+
 def tab_ask() -> None:
     st.session_state.setdefault("session_id", uuid.uuid4().hex)
     st.session_state.setdefault("chat", [])
@@ -327,7 +347,8 @@ def tab_ask() -> None:
         with st.chat_message("user", avatar=icons["user"]):
             st.markdown(q)
         with st.chat_message("assistant", avatar=icons["assistant"]), st.spinner(""):
-            r = api("POST", "/ask", json={"question": q, "session_id": st.session_state.session_id})
+            r = api("POST", "/ask", json={"question": q, "session_id": st.session_state.session_id,
+                                          "user_id": user_id()})
             st.markdown(r["answer"])
             st.caption(" → ".join(r["trace"]))
         st.session_state.chat.append(("assistant", r["answer"], r["trace"]))

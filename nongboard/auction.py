@@ -6,7 +6,7 @@
   - trd_clcln_ymd 는 정산일이라 「오늘」로 조회하면 어젯밤 낙찰분이 온다.
     리포트 기준은 낙찰 시각 scsbd_dt 다.
   - 31일만 보존된다.
-  - 건수 단순평균은 소량 거래(단가가 몇 배 높다)에 끌려 올라간다. 시세는 물량가중이다.
+  - 건수 단순평균은 소량 거래에 끌린다(배추는 소량이 비싸 위로, 사과·오이는 소량이 싸서 아래로). 시세는 물량가중이다.
 """
 import datetime as dt
 import json
@@ -16,9 +16,10 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from . import config, http, regions
+from . import catalog, config, http, regions
 
 BASE = "https://apis.data.go.kr/B552845/katRealTime2/trades2"
+ORIGIN = "https://apis.data.go.kr/B552845/katOrigin/trades"  # 경매 원천. 2020-01-06 부터 소급된다
 PAGE = 1000
 IMPORT_MARKS = ("중국", "수입")
 SIZE_BINS = (("~100kg", 100), ("100~500kg", 500), ("500kg~2t", 2000), ("2t 이상", float("inf")))
@@ -37,12 +38,12 @@ def is_domestic(r: dict) -> bool:
         and "수입" not in (r.get("gds_sclsf_nm") or "")
 
 
-def _call(conds: dict, page: int, rows: int) -> dict:
+def _call(conds: dict, page: int, rows: int, base: str = BASE) -> dict:
     # 키는 이미 인코딩된 값이라 그대로 붙인다. cond[...] 는 대괄호까지 인코딩해야 먹는다.
     q = f"serviceKey={config.require('DATA_GO_KR_KEY')}&pageNo={page}&numOfRows={rows}&returnType=json"
     for k, v in conds.items():
         q += "&" + urllib.parse.quote(f"cond[{k}]", safe="") + "=" + urllib.parse.quote(str(v), safe="")
-    return http.get_json(f"{BASE}?{q}", timeout=90).get("response", {})
+    return http.get_json(f"{base}?{q}", timeout=90).get("response", {})
 
 
 CACHE = config.ROOT / "data" / "cache" / "auction"
@@ -51,6 +52,7 @@ SETTLED_AFTER = 2  # 정산일이 이 일수보다 지나면 결과가 바뀌지
 
 def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[dict]:
     """정산일 하루치 전건. 지난 정산일은 로컬에 저장해 다시 받지 않는다."""
+    item = catalog.canonical(item)
     path = CACHE / f"{item}_{market}_{settled}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
@@ -62,13 +64,24 @@ def fetch_settled(item: str, settled: dt.date, market: str = "110001") -> list[d
 
 
 def _fetch_settled(item: str, settled: dt.date, market: str) -> list[dict]:
-    conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": item}
-    total = int(_call(conds, 1, 1).get("body", {}).get("totalCount") or 0)
+    conds = {"trd_clcln_ymd::EQ": settled.isoformat(), "whsl_mrkt_cd::EQ": market,
+             "gds_mclsf_nm::EQ": catalog.get(item).auction_name}
+    return fetch_all(conds)
+
+
+def fetch_all(conds: dict, base: str = BASE) -> list[dict]:
+    total = int(_call(conds, 1, 1, base).get("body", {}).get("totalCount") or 0)
     rows: list[dict] = []
     for pg in range(1, (total - 1) // PAGE + 2 if total else 1):
-        body = _call(conds, pg, PAGE).get("body", {})
+        body = _call(conds, pg, PAGE, base).get("body", {})
         rows += (body.get("items") or {}).get("item") or []
     return rows
+
+
+def fetch_origin(item: str, start: dt.date, end: dt.date, market: str = "110001") -> list[dict]:
+    """경매 원천 정산일 범위 전건. 1년 범위는 서버가 타임아웃하므로 호출자가 주 단위로 끊는다."""
+    return fetch_all({"whsl_mrkt_cd::EQ": market, "gds_mclsf_nm::EQ": catalog.get(item).auction_name,
+                      "trd_clcln_ymd::GTE": start.isoformat(), "trd_clcln_ymd::LTE": end.isoformat()}, ORIGIN)
 
 
 def fetch(item: str, market: str = "110001", today: dt.date | None = None) -> list[dict]:
@@ -160,6 +173,7 @@ def summarize(rows: list[dict], item: str, market_name: str = "서울가락") ->
     dom = [r for r in sold if is_domestic(r)]
     if not dom:
         return None
+    item = catalog.canonical(item)
     bids = sorted(r["scsbd_dt"] for r in dom)
     total = _group(item, dom)
     by_size = {g.name: g for g in _grouped(dom, lambda r: _size_bin(kg(r)))}

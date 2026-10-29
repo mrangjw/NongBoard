@@ -14,8 +14,13 @@ class FakeGraph:
                 "intent": "brief"}
 
 
+class NoLimit:
+    def take(self, ip):
+        return None
+
+
 def client(**kw):
-    return TestClient(create_app(**kw))
+    return TestClient(create_app(**({"limit": NoLimit()} | kw)))
 
 
 def test_health():
@@ -52,3 +57,37 @@ def test_graph_is_built_once():
 def test_empty_text_rejected():
     assert client().post("/price", json={"text": ""}).status_code == 422
     assert client().post("/ask", json={"question": ""}).status_code == 422
+
+
+def test_brief_falls_back_to_last_good(tmp_path, monkeypatch):
+    from nongboard import briefing
+    monkeypatch.setattr(briefing, "LAST", tmp_path)
+    good = {"item": "배추", "night": {"weighted": 478}, "stages": []}
+    monkeypatch.setattr(briefing, "_fetch", lambda item: dict(good))
+    assert briefing.fetch("배추")["night"] == {"weighted": 478}
+
+    def down(item):
+        raise TimeoutError
+    monkeypatch.setattr(briefing, "_fetch", down)
+    out = briefing.fetch("배추")
+    assert out["night"] == {"weighted": 478} and out["stale"]["reason"] == "TimeoutError"
+
+
+def test_llm_endpoints_are_capped_per_ip(tmp_path):
+    from nongboard.limits import DailyLimit
+    g = FakeGraph()
+    c = client(graph_factory=lambda: g, brief=lambda item: {"item": item},
+               limit=DailyLimit(tmp_path / "l.db", per_ip=2, total=3))
+    ask = lambda ip: c.post("/ask", json={"question": "배추?"}, headers={"X-Client-IP": ip}).status_code  # noqa: E731
+    assert [ask("1.1.1.1"), ask("1.1.1.1"), ask("1.1.1.1")] == [200, 200, 429]
+    assert [ask("2.2.2.2"), ask("2.2.2.2")] == [200, 429]  # 전체 3회를 다 썼다
+    assert c.get("/brief/배추").status_code == 200  # 브리핑은 LLM 을 안 써서 세지 않는다
+
+
+def test_limit_resets_next_day(tmp_path):
+    import datetime as dt
+    from nongboard.limits import DailyLimit
+    lim = DailyLimit(tmp_path / "l.db", per_ip=1, total=10)
+    assert lim.take("ip", dt.date(2026, 10, 28)) is None
+    assert lim.take("ip", dt.date(2026, 10, 28))
+    assert lim.take("ip", dt.date(2026, 10, 29)) is None

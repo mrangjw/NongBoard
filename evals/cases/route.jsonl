@@ -1,0 +1,40 @@
+{"q": "어젯밤 배추 시세 어땠어?", "intent": "brief", "item": "배추"}
+{"q": "오늘 새벽 양파 경매 결과 알려줘", "intent": "brief", "item": "양파"}
+{"q": "사과 요즘 평소보다 비싸?", "intent": "brief", "item": "사과"}
+{"q": "대파 반입량이 평소랑 달라?", "intent": "brief", "item": "대파"}
+{"q": "감귤 시세 좀 보여줘", "intent": "brief", "item": "감귤"}
+{"q": "어제 가락시장 애호박은 얼마에 낙찰됐어?", "intent": "brief", "item": "호박"}
+{"q": "샤인머스켓 경매가 어때", "intent": "brief", "item": "포도"}
+{"q": "팽이버섯 시세 이상한 거 없어?", "intent": "brief", "item": "팽이버섯"}
+{"q": "참다래 요즘 가격 어때요", "intent": "brief", "item": "키위"}
+{"q": "청양고추 어젯밤 경락가", "intent": "brief", "item": "풋고추"}
+{"q": "거래처에서 배추 10kg 한 망을 12,000원에 받았어요", "intent": "price", "item": "배추"}
+{"q": "마트에서 사과 5개 15,000원 주고 샀는데 비싼 거야?", "intent": "price", "item": "사과"}
+{"q": "무 한 개 3천원이면 적당해?", "intent": "price", "item": "무"}
+{"q": "양파 15kg 한 망 2만원에 납품받았어", "intent": "price", "item": "양파"}
+{"q": "귤 10개 6천원 줬어", "intent": "price", "item": "감귤"}
+{"q": "애호박 20개 한 박스 28,000원에 받았는데 어때", "intent": "price", "item": "호박"}
+{"q": "시장에서 깻잎 2kg을 18,000원에 샀어요", "intent": "price", "item": "깻잎"}
+{"q": "감자 20kg 한 박스 3만5천원", "intent": "price", "item": "감자"}
+{"q": "수박 한 통 25,000원 주고 샀어", "intent": "price", "item": "수박"}
+{"q": "방울토마토 3kg 박스 15,000원에 받았는데 비싸?", "intent": "price", "item": "방울토마토"}
+{"q": "\"배추 한 포기 소매가격이 7,000원을 넘어섰다\" 이 기사 맞아?", "intent": "news", "item": "배추"}
+{"q": "뉴스에 금사과라던데, 사과 10개 소매가 3만원 넘었대. 진짜야?", "intent": "news", "item": "사과"}
+{"q": "기사: 양파 도매가격 15kg 3만원 돌파, 전년 대비 40% 상승", "intent": "news", "item": "양파"}
+{"q": "이 기사 확인해줘: 대파 1kg 소매가 5천원", "intent": "news", "item": "대파"}
+{"q": "산지 무값 폭락이라는데 경락가가 kg당 300원이라고? 맞아?", "intent": "news", "item": "무"}
+{"q": "뉴스에서 마늘 값이 평년보다 30% 올랐다고 하던데 확인해줘", "intent": "news", "item": "마늘"}
+{"q": "\"감귤 소매가격 10개 4천원대\" 이거 사실이야?", "intent": "news", "item": "감귤"}
+{"q": "포도 거봉 2kg 소매 2만원이라는 기사", "intent": "news", "item": "포도"}
+{"q": "KAMIS 도매가격이 경락가랑 왜 달라?", "intent": "knowledge", "item": null}
+{"q": "평년이 뭐야?", "intent": "knowledge", "item": null}
+{"q": "물량가중 단가가 뭐예요", "intent": "knowledge", "item": null}
+{"q": "이 서비스는 뭘 할 수 있어?", "intent": "knowledge", "item": null}
+{"q": "건수 평균이랑 물량가중이 뭐가 달라", "intent": "knowledge", "item": null}
+{"q": "중도매인이 뭐야", "intent": "knowledge", "item": null}
+{"q": "내일 배추 오를까?", "intent": ["knowledge", "brief"], "item": "배추"}
+{"q": "다음 주에 사과 사는 게 나을까요?", "intent": ["knowledge", "brief", "price"], "item": "사과"}
+{"q": "양파 가격 언제 떨어져?", "intent": ["knowledge", "brief"], "item": "양파"}
+{"q": "고구마 지금 사야 돼?", "intent": ["knowledge", "brief", "price"], "item": "고구마"}
+{"q": "경락가는 누가 정해?", "intent": "knowledge", "item": null}
+{"q": "느타리 어젯밤 몇 톤 들어왔어", "intent": "brief", "item": "느타리버섯"}
