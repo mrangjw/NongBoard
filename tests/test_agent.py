@@ -160,3 +160,16 @@ def test_conversation_survives_restart_with_sqlite(store, data, tmp_path):
     graph.ask(restart([AIMessage("첫 답")]), "첫 질문", thread_id="t")
     out = graph.ask(restart([AIMessage("둘째 답")]), "둘째 질문", thread_id="t")  # 프로세스를 다시 띄운 셈
     assert [m.text for m in out["messages"]] == ["첫 질문", "첫 답", "둘째 질문", "둘째 답"]
+
+
+@pytest.mark.parametrize("q", ["다음 주에 단감 사는 게 나을까?", "내일 배추 오를까?", "지금 사과 살 때야?"])
+def test_forecast_question_goes_to_brief_even_if_router_says_knowledge(store, data, tmp_path, q):
+    g = make([AIMessage("가격은 예측하지 않습니다.")], store, data, tmp_path, intent="knowledge")
+    out = graph.ask(g, q)
+    assert out["trace"][0].startswith("route → brief")
+
+
+def test_plain_knowledge_question_stays_knowledge(store, data, tmp_path):
+    g = make([AIMessage("경락가는 경매에서 정해진 값입니다.")], store, data, tmp_path, intent="knowledge")
+    out = graph.ask(g, "경락가가 뭐야?")
+    assert out["trace"][0].startswith("route → knowledge")
