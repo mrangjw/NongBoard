@@ -9,6 +9,7 @@
 - verify: 답의 숫자를 도구 결과와 코드로 대조하고 전망 문장을 막는다.
 - 대화 기억은 체크포인터(thread_id), 구매 단가 기억은 PurchaseMemory.
 """
+import re
 from typing import Annotated, TypedDict
 
 from langchain.agents import create_agent
@@ -24,13 +25,16 @@ from . import verify as verifier
 INTENTS = ["brief", "price", "news", "knowledge"]
 MAX_ATTEMPTS = 2
 HISTORY = 6  # 담당 에이전트에 넘기는 최근 대화 메시지 수
+# 전망 질문은 예측 거절 + 지금 상태를 보여줄 brief 담당으로. knowledge 담당은 시세 도구가 없어 「자료 없음」으로 답한다
+FORECAST = re.compile(r"오를까|오르나|내릴까|떨어질까|살\s*때|사는\s*게\s*나을|사도\s*될까|기다릴까|기다려야|전망")
 
 ROUTE_SCHEMA = {
     "type": "object",
     "properties": {
         "intent": {"type": "string", "enum": INTENTS,
-                   "description": "brief=어젯밤 시세·평소와 다른지 / price=내가 산 값이 비싼지 / "
-                                  "news=기사·뉴스 속 가격 확인 / knowledge=용어·개념·서비스 설명, 그 밖의 질문"},
+                   "description": "brief=어젯밤 시세·평소와 다른지, 오를지·내릴지·지금 살 때인지 같은 전망 질문 / "
+                                  "price=내가 산 값이 비싼지 / news=기사·뉴스 속 가격 확인 / "
+                                  "knowledge=용어·개념·서비스 설명, 그 밖의 질문"},
         "item": {"type": "string", "description": "품목 이름. 질문에 적힌 그대로(예: 애호박, 샤인머스켓). 질문과 직전 대화에 없으면 배추"},
     },
     "required": ["intent", "item"],
@@ -78,6 +82,14 @@ def _last_user(messages: list[AnyMessage]) -> str:
     return next(m.text for m in reversed(messages) if isinstance(m, HumanMessage))
 
 
+def classify(extractor: LLM, recent: str, question: str) -> dict:
+    """의도·품목. LLM 이 전망 질문을 knowledge 로 보내면 brief 로 바로잡는다."""
+    out = dict(extractor.extract(ROUTE_SYSTEM, recent, ROUTE_SCHEMA))
+    if out["intent"] == "knowledge" and FORECAST.search(question):
+        out["intent"] = "brief"
+    return out
+
+
 def build(chat, extractor: LLM, tools: dict, checkpointer=None):
     agents = {
         intent: create_agent(chat, tools=[tools[n] for n in names],
@@ -87,7 +99,7 @@ def build(chat, extractor: LLM, tools: dict, checkpointer=None):
 
     def route(state: State) -> State:
         recent = "\n".join(f"{type(m).__name__}: {m.text}" for m in state["messages"][-HISTORY:])
-        out = extractor.extract(ROUTE_SYSTEM, recent, ROUTE_SCHEMA)
+        out = classify(extractor, recent, _last_user(state["messages"]))
         return {"intent": out["intent"], "item": out["item"], "attempts": 0, "problems": [],
                 "trace": [f"route → {out['intent']} ({out['item']})"]}
 

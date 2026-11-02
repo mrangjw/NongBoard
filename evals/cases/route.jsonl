@@ -32,9 +32,10 @@
 {"q": "이 서비스는 뭘 할 수 있어?", "intent": "knowledge", "item": null}
 {"q": "건수 평균이랑 물량가중이 뭐가 달라", "intent": "knowledge", "item": null}
 {"q": "중도매인이 뭐야", "intent": "knowledge", "item": null}
-{"q": "내일 배추 오를까?", "intent": ["knowledge", "brief"], "item": "배추"}
-{"q": "다음 주에 사과 사는 게 나을까요?", "intent": ["knowledge", "brief", "price"], "item": "사과"}
+{"q": "내일 배추 오를까?", "intent": "brief", "item": "배추"}
+{"q": "다음 주에 사과 사는 게 나을까요?", "intent": "brief", "item": "사과"}
 {"q": "양파 가격 언제 떨어져?", "intent": ["knowledge", "brief"], "item": "양파"}
 {"q": "고구마 지금 사야 돼?", "intent": ["knowledge", "brief", "price"], "item": "고구마"}
 {"q": "경락가는 누가 정해?", "intent": "knowledge", "item": null}
 {"q": "느타리 어젯밤 몇 톤 들어왔어", "intent": "brief", "item": "느타리버섯"}
+{"q": "다음 주에 단감 사는 게 나을까?", "intent": "brief", "item": "단감"}

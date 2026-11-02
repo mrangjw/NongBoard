@@ -97,9 +97,26 @@ class Check:
     ladder: dict | None = None  # 같은 단위 축의 단계별 기준값과 기사 값 (화면 그림용)
 
 
-def _verdict(claimed: float, actual: float | None) -> tuple[str, str]:
+def span(c: Claim) -> float:
+    """「300원대」「4천원대」처럼 범위로 적힌 가격의 폭(100, 1000). 범위가 아니면 0.
+    폭 = 하한의 마지막 0 아닌 자리(300 → 100, 15000 → 1000)."""
+    if c.price is None or not re.search(r"원\s*대(?!비)", c.quote or ""):
+        return 0.0
+    n = int(c.price)
+    step = 1
+    while n and n % (step * 10) == 0:
+        step *= 10
+    return float(step) if n else 0.0
+
+
+def _verdict(claimed: float, actual: float | None, width: float = 0.0) -> tuple[str, str]:
+    """width > 0 이면 기사 값은 claimed ~ claimed+width 미만 범위. 실제 값이 그 안이면 차이 0."""
     if actual is None:
         return "비교 불가", "같은 단계 데이터 없음"
+    if width and claimed <= actual < claimed + width:
+        return "맞음", "데이터가 기사 범위 안"
+    if width and actual >= claimed + width:
+        claimed = claimed + width
     gap = claimed / actual - 1
     return ("맞음" if abs(gap) <= TOLERANCE else "다름"), f"데이터 대비 {gap * 100:+.0f}%"
 
@@ -127,13 +144,16 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
     out = Check(c)
     stage = f"{c.stage}{' (단위로 추정)' if c.stage_guessed else ''}"
     out.lines.append(f"기사: 「{c.quote}」")
-    out.lines.append(f"  → 단계 {stage} · 가격 {c.price:,.0f}원/{c.unit or '?'}" if c.price is not None
+    shown = f"{c.price:,.0f}~{c.price + w - 1:,.0f}" if c.price is not None and (w := span(c)) else \
+        f"{c.price:,.0f}" if c.price is not None else ""
+    out.lines.append(f"  → 단계 {stage} · 가격 {shown}원/{c.unit or '?'}" if c.price is not None
                      else f"  → 단계 {stage} · 가격 없음")
 
     hint = catalog.variety_hint(c.item) or (night.main_variety.name if night and night.main_variety else None)
     retail = kamis.top(kamis.select(base.retail, hint)) if base else None
     wholesale = kamis.top(kamis.select(base.wholesale, hint)) if base else None
     kg = _unit_scale(c.unit)
+    width = span(c)
 
     if c.price is not None:
         if c.stage == "소매" and retail:
@@ -141,27 +161,27 @@ def check(c: Claim, base: kamis.Baseline | None, night: auction.Summary | None) 
             claim_word = catalog.whole_piece(c.item) if claim_piece and claim_piece[1] == "통" else \
                 claim_piece[1] if claim_piece else None
             if retail.piece and claim_word == retail.piece:
-                v, note = _verdict(c.price / claim_piece[0], retail.per_piece("당일"))
+                v, note = _verdict(c.price / claim_piece[0], retail.per_piece("당일"), width / claim_piece[0])
                 out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.per_piece('당일'):,.0f}원/{retail.piece} · {note}")
                 out.verdict = v
             elif retail.unit_kg and kg:
-                v, note = _verdict(c.price / kg, retail.per_kg("당일"))
+                v, note = _verdict(c.price / kg, retail.per_kg("당일"), width / kg)
                 out.lines.append(f"  KAMIS 소매 {retail.kind} {retail.per_kg('당일'):,.0f}원/kg · 기사 {c.price / kg:,.0f}원/kg · {note}")
                 out.verdict = v
             else:
                 out.lines.append(f"  KAMIS 소매 단위({retail.unit})와 기사 단위({c.unit})가 달라 직접 비교 불가")
         elif c.stage == "도매" and wholesale and wholesale.unit_kg and kg:
-            v, note = _verdict(c.price / kg, wholesale.per_kg("당일"))
+            v, note = _verdict(c.price / kg, wholesale.per_kg("당일"), width / kg)
             out.lines.append(f"  KAMIS 도매(중도매인 판매가) {wholesale.kind} {wholesale.per_kg('당일'):,.0f}원/kg"
                              f" · 기사 {c.price / kg:,.0f}원/kg · {note}")
             out.verdict = v
         elif c.stage == "경락" and night and kg:
-            v, note = _verdict(c.price / kg, night.weighted_price)
+            v, note = _verdict(c.price / kg, night.weighted_price, width / kg)
             out.lines.append(f"  어젯밤 경락가(물량가중) {night.weighted_price:,.0f}원/kg · 기사 {c.price / kg:,.0f}원/kg · {note}")
             out.verdict = v
         if c.stage_guessed and c.stage == "도매" and night and kg:
             # 「시장에서 거래됐다」는 경락가로도 읽힌다. 추정이면 두 해석을 다 보여주고 판정을 보류한다
-            alt, alt_note = _verdict(c.price / kg, night.weighted_price)
+            alt, alt_note = _verdict(c.price / kg, night.weighted_price, width / kg)
             out.lines.append(f"  경락가로 읽으면: 어젯밤 경락가 {night.weighted_price:,.0f}원/kg · {alt_note}")
             if alt != out.verdict:
                 out.verdict = f"단계 불명 — 도매로 읽으면 {out.verdict}, 경락으로 읽으면 {alt}"

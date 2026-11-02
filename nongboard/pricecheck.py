@@ -63,6 +63,13 @@ class Purchase:
         self.item = catalog.canonical(self.item)
 
     @property
+    def amount(self) -> str:
+        """산 양. 「20kg 4만원」→ 20kg, 「10kg 한 망」→ 1망(10kg), 「두 망」→ 2망"""
+        if re.fullmatch(r"\s*kg\s*", self.unit, re.I) and self.unit_kg:
+            return f"{self.quantity * self.unit_kg:g}kg"
+        return f"{self.quantity:g}{self.unit}" + (f"({self.unit_kg:g}kg)" if self.unit_kg else "")
+
+    @property
     def per_unit(self) -> float:
         return self.total_price / (self.quantity or 1)
 
@@ -132,7 +139,7 @@ def position(mine: float, low: float | None, high: float | None, name: str) -> s
 def judge(p: Purchase, base: kamis.Baseline | None, night: auction.Summary | None,
           memory: PurchaseMemory | None = None, today: dt.date | None = None) -> Result:
     r = Result(p)
-    r.lines.append(f"산 값: {p.item} {p.quantity:g}{p.unit} {p.total_price:,.0f}원"
+    r.lines.append(f"산 값: {p.item} {p.amount} {p.total_price:,.0f}원"
                    + (f" ({p.channel})" if p.channel else ""))
     basis = None
     hint = p.variety or (night.main_variety.name if night and night.main_variety else None)

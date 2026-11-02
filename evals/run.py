@@ -46,7 +46,7 @@ def pmap(fn, cases):
 
 def eval_route(extractor) -> list[dict]:
     def one(c):
-        out = extractor.extract(graph.ROUTE_SYSTEM, f"HumanMessage: {c['q']}", graph.ROUTE_SCHEMA)
+        out = graph.classify(extractor, f"HumanMessage: {c['q']}", c["q"])
         intents = c["intent"] if isinstance(c["intent"], list) else [c["intent"]]
         item = catalog.canonical(out["item"])
         checks = {"intent": out["intent"] in intents, "item": c["item"] is None or item == c["item"]}

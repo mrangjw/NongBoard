@@ -97,3 +97,24 @@ def test_out_of_scope_stage(base, night, monkeypatch):
     monkeypatch.setattr(newscheck, "night_normal", lambda n: None)
     r = newscheck.check(claim(price=110, unit=None, stage="물가지수"), base, night)
     assert r.verdict == "비교 불가"
+
+
+@pytest.mark.parametrize("quote,price,width", [
+    ("배추 한 포기 4천원대", 4000, 1000), ("양파 300원대", 300, 100), ("1만5천원대", 15000, 1000),
+    ("1만원대", 10000, 10000), ("한 포기 4,000원", 4000, 0), ("전년 대비 4천원", 4000, 0),
+])
+def test_span_of_range_price(quote, price, width):
+    assert newscheck.span(claim(quote=quote, price=price)) == width
+
+
+def test_range_price_matches_when_actual_inside(base, night, monkeypatch):
+    monkeypatch.setattr(newscheck, "night_normal", lambda n: None)
+    r = newscheck.check(claim(quote="배추 한 포기 4천원대", price=4000, unit="1포기", stage="소매"), base, night)
+    assert r.verdict == "맞음"  # KAMIS 소매 4,533원 — 하한 4,000 만 보면 -12% 「다름」
+    assert any("4,000~4,999원" in line for line in r.lines)
+
+
+def test_range_price_still_differs_when_actual_outside(base, night, monkeypatch):
+    monkeypatch.setattr(newscheck, "night_normal", lambda n: None)
+    r = newscheck.check(claim(quote="배추 한 포기 6천원대", price=6000, unit="1포기", stage="소매"), base, night)
+    assert r.verdict == "다름"

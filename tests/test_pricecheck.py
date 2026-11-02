@@ -237,3 +237,18 @@ def test_tong_means_head_for_cabbage_and_piece_for_watermelon():
     assert melon.piece == "개"
     b = kamis.Baseline(dt.date(2026, 10, 27), [], [entry("수박", "상품", "1개", 20000)])
     assert pricecheck.judge(melon, b, None).verdict == "KAMIS 소매 범위보다 25% 비쌈"
+
+
+@pytest.mark.parametrize("kw,shown", [
+    ({"unit": "kg", "unit_kg": 20, "quantity": 1}, "20kg"),
+    ({"unit": "망", "unit_kg": 10, "quantity": 2}, "2망(10kg)"),
+    ({"unit": "포기", "unit_kg": None, "quantity": 3}, "3포기"),
+    ({"unit": "kg", "unit_kg": None, "quantity": 2}, "2kg"),
+])
+def test_amount_label(kw, shown):
+    assert purchase(**kw).amount == shown
+
+
+def test_judge_first_line_shows_bought_weight(base):
+    r = pricecheck.judge(purchase(item="배추", total_price=40000, unit="kg", unit_kg=20, quantity=1), base, None)
+    assert r.lines[0].startswith("산 값: 배추 20kg 40,000원")
