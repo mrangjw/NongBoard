@@ -22,3 +22,8 @@ def require(name: str) -> str:
     if not v:
         raise SystemExit(f"{name} 가 비어 있다 — .env 를 확인할 것")
     return v
+
+
+def get(name: str) -> str:
+    load_env()
+    return os.environ.get(name, "")

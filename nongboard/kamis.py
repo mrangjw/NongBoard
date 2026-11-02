@@ -180,6 +180,8 @@ def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: 
     """가장 최근에 가격이 있는 날의 도매·소매 기준선."""
     category = catalog.get(item).category
     day = today or dt.date.today()
+    if not (config.get("KAMIS_CERT_KEY") and config.get("KAMIS_CERT_ID")):
+        return cached_baseline(item)
     for _ in range(lookback):
         try:
             wholesale = parse(_fetch(day, WHOLESALE, category), item)
@@ -190,4 +192,18 @@ def baseline(item: str, today: dt.date | None = None, lookback: int = 7, pause: 
             pass
         day -= dt.timedelta(days=1)
         time.sleep(pause)
+    return cached_baseline(item)
+
+
+def cached_baseline(item: str) -> Baseline | None:
+    """KAMIS 에 닿지 않는 환경(부트캠프 플랫폼)에서는 저장해 둔 가장 최근 조사일 값을 쓴다.
+    Baseline.regday 에 그 날짜가 들어가 화면·답변에 조사일로 표시된다."""
+    category = catalog.get(item).category
+    for path in sorted(CACHE.glob(f"{category}_{WHOLESALE}_*.json"), reverse=True):
+        day = dt.date.fromisoformat(path.stem.rsplit("_", 1)[1])
+        wholesale = parse(json.loads(path.read_text(encoding="utf-8")), item)
+        if wholesale:
+            retail = CACHE / f"{category}_{RETAIL}_{day}.json"
+            rows = json.loads(retail.read_text(encoding="utf-8")) if retail.exists() else []
+            return Baseline(day, wholesale, parse(rows, item))
     return None
