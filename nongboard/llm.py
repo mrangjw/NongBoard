@@ -53,7 +53,11 @@ def _env(*names: str, default: str | None = None) -> str | None:
 
 
 def on_azure() -> bool:
-    """부트캠프 플랫폼처럼 AOAI 환경변수가 있으면 Azure, 아니면 로컬 Claude."""
+    """부트캠프 플랫폼처럼 AOAI 환경변수가 있으면 Azure, 아니면 로컬 Claude.
+    NONGBOARD_LLM=anthropic|azure 로 고정할 수 있다(플랫폼엔 AOAI 변수가 미리 들어 있다)."""
+    choice = (_env("NONGBOARD_LLM") or "").lower()
+    if choice in ("anthropic", "azure"):
+        return choice == "azure"
     return bool(_env("AOAI_ENDPOINT", "AZURE_OPENAI_ENDPOINT"))
 
 
