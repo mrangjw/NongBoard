@@ -15,7 +15,7 @@ def chat_model(effort: str = "low"):
         from langchain_openai import AzureChatOpenAI
 
         return AzureChatOpenAI(
-            azure_deployment=llm._env("AOAI_DEPLOY_GPT4O_MINI", "AOAI_MODEL_GPT41"), **llm.azure_kwargs())
+            azure_deployment=llm.azure_deployment(), **llm.azure_kwargs())
     from langchain_anthropic import ChatAnthropic
 
     llm.config.load_env()
