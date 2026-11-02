@@ -66,3 +66,25 @@ def test_retail_is_per_head_not_kg():
 
 def test_skips_rows_without_today_price():
     assert kamis.parse([{"item_name": "배추", "dpr1": "-", "unit": "10kg"}], "배추") == []
+
+
+def test_cached_baseline_uses_newest_saved_day(tmp_path, monkeypatch):
+    import json as _json
+    from pathlib import Path as _P
+    fix = _P(__file__).parent / "fixtures"
+
+    def rows(name):
+        d = _json.loads((fix / name).read_text(encoding="utf-8"))["data"]
+        return d["item"] if isinstance(d, dict) else d
+
+    whole, ret = rows("kamis_category_200_wholesale_2026-10-23_convN.json"), rows("kamis_category_200_retail_2026-10-23_convN.json")
+    (tmp_path / "200_02_2026-10-20.json").write_text(_json.dumps(whole), encoding="utf-8")
+    (tmp_path / "200_02_2026-10-23.json").write_text(_json.dumps(whole), encoding="utf-8")
+    (tmp_path / "200_01_2026-10-23.json").write_text(_json.dumps(ret), encoding="utf-8")
+    monkeypatch.setattr(kamis, "CACHE", tmp_path)
+    for k in ("KAMIS_CERT_KEY", "KAMIS_CERT_ID"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(kamis.config, "load_env", lambda *a, **k: None)
+    b = kamis.baseline("배추", today=__import__("datetime").date(2026, 12, 1))
+    assert str(b.regday) == "2026-10-23"
+    assert b.wholesale and b.retail

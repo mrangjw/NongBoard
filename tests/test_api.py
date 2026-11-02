@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
@@ -91,3 +92,18 @@ def test_limit_resets_next_day(tmp_path):
     assert lim.take("ip", dt.date(2026, 10, 28)) is None
     assert lim.take("ip", dt.date(2026, 10, 28))
     assert lim.take("ip", dt.date(2026, 10, 29)) is None
+
+
+@pytest.mark.parametrize("choice,endpoint,azure", [
+    ("", "https://x", True), ("", "", False), ("anthropic", "https://x", False), ("azure", "", True),
+])
+def test_llm_choice_overrides_aoai_env(monkeypatch, choice, endpoint, azure):
+    from nongboard import config, llm
+    monkeypatch.setattr(config, "load_env", lambda *a, **k: None)
+    for k in ("NONGBOARD_LLM", "AOAI_ENDPOINT", "AZURE_OPENAI_ENDPOINT"):
+        monkeypatch.delenv(k, raising=False)
+    if choice:
+        monkeypatch.setenv("NONGBOARD_LLM", choice)
+    if endpoint:
+        monkeypatch.setenv("AOAI_ENDPOINT", endpoint)
+    assert llm.on_azure() is azure

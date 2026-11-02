@@ -53,8 +53,17 @@ def _env(*names: str, default: str | None = None) -> str | None:
 
 
 def on_azure() -> bool:
-    """부트캠프 플랫폼처럼 AOAI 환경변수가 있으면 Azure, 아니면 로컬 Claude."""
+    """부트캠프 플랫폼처럼 AOAI 환경변수가 있으면 Azure, 아니면 로컬 Claude.
+    NONGBOARD_LLM=anthropic|azure 로 고정할 수 있다(플랫폼엔 AOAI 변수가 미리 들어 있다)."""
+    choice = (_env("NONGBOARD_LLM") or "").lower()
+    if choice in ("anthropic", "azure"):
+        return choice == "azure"
     return bool(_env("AOAI_ENDPOINT", "AZURE_OPENAI_ENDPOINT"))
+
+
+def azure_deployment() -> str | None:
+    """플랫폼 배포 모델. gpt-4.1 만 질문 분류까지 맞혔다(2026-11-02 플랫폼 실측, 4o·4o-mini·4.1-mini 는 시세 질문을 price 로 보냄)."""
+    return _env("NONGBOARD_AZURE_DEPLOY", "AOAI_DEPLOY_GPT41", "AOAI_DEPLOY_GPT4O_MINI")
 
 
 def azure_kwargs() -> dict:
@@ -72,7 +81,7 @@ class AzureLLM:
         from langchain_openai import AzureChatOpenAI
 
         self.chat = AzureChatOpenAI(
-            azure_deployment=deployment or _env("AOAI_DEPLOY_GPT4O_MINI", "AOAI_MODEL_GPT41"),
+            azure_deployment=deployment or azure_deployment(),
             **azure_kwargs())
 
     def extract(self, system: str, text: str, schema: dict) -> dict:
