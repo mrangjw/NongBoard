@@ -139,3 +139,6 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
 ```
 네트워크·LLM 없이(가짜 모델 주입) `tests/fixtures/`의 실제 응답(키는 지움)으로 돈다.
+
+## 라이선스
+[MIT](LICENSE)
